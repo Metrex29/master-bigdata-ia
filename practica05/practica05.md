@@ -3,85 +3,63 @@
 ## Ejercicio 1 — Clasificación de fuentes de datos
 
 ### 1. Exportación diaria del ERP de compras en CSV
-* **Clasificación:**
-Estrcuturado
-* **Justificación:** 
-es estructurado ya que se organizan mediante columnas, y por un delimitador uniforme, cada campo tiene un significado determiado
+* **Clasificación:** Estructurado
+* **Justificación:** Está organizado en columnas y cada campo tiene un significado concreto.
 ---
 
 ### 2. Lecturas de temperatura de las cámaras frigoríficas enviadas cada 30 segundos en JSON
-* **Clasificación:**
-semiestructurado
-* **Justificación:** 
-debido a ser un json y ser tan flexible, no es en si estructurado, es semi
+* **Clasificación:** Semiestructurado
+* **Justificación:** JSON tiene una estructura definida, pero flexible.
 ---
 
 ### 3. Grabaciones MP3 del servicio de atención al cliente
-* **Clasificación:** 
-no estructurado
-* **Justificación:** 
-es un audio, lo cual se gestiona de manera bruta, y no se almacena valor en si
+* **Clasificación:** No estructurado
+* **Justificación:** El audio no está organizado en campos o tablas.
 ---
 
 ### 4. Tabla Empleados de la base de datos de RR. HH.
-* **Clasificación:** 
-estrucutrado
-* **Justificación:** 
-es una tabla q almacena los datos de cada empleado de manera rigurosa
+* **Clasificación:** Estructurado
+* **Justificación:** Es una tabla con columnas y registros definidos.
 ---
 
 ### 5. Logs de acceso de la tienda online
-* **Clasificación:**
-semiestrucutrada, 
-* **Justificación:** 
-ya se se almacena en formato string unicamente, no contiene tablas ni nada, por lo q se considera semiestructurado
+* **Clasificación:** Semiestructurado
+* **Justificación:** Aunque se almacena como texto, los logs suelen seguir un formato repetido.
 ---
 
 ### 6. Fotografías de los lineales tomadas por los reponedores
-* **Clasificación:** 
-no estrucutrada
-* **Justificación:** 
-es una imagen, y no se menciona q loes escanee un modelo de vision por ordenador.
+* **Clasificación:** No estructurado
+* **Justificación:** Una imagen no tiene campos estructurados por sí misma.
 ---
 
 
 ## Ejercicio 2 — Elige el formato
 
 ### 1. Un proveedor pequeño nos envía cada semana su tarifa de precios y solo sabe trabajar con Excel.
-* **Formato elegido:** 
-CSV
-* **Justificación:** 
-Es universal, lo abre cualquier erramienta, desde spark, hasta excel.
+* **Formato elegido:** CSV
+* **Justificación:** Lo puede abrir el proveedor y también se integra fácilmente con otras herramientas.
 ---
 
 ### 2. Almacenar 5 años de líneas de ticket para que los analistas estudien la estacionalidad de ventas por familia de producto.
-* **Formato elegido:** 
-parquet
-* **Justificación:** 
-formato columnar, para las cargas analiticas, permite alta compresion, y ayuda ya q sirve para leer unicametne las columnas necesarias para el analisis.
+* **Formato elegido:** Parquet
+* **Justificación:** Es columnar, comprime bien y permite leer solo las columnas necesarias.
 
 
 ---
 
 ### 3. Tabla de socios de fidelización que se actualiza a diario y sobre la que el delegado de protección de datos exige poder ver cómo estaba hace un mes.
-* **Formato elegido:** 
-delta lake
-* **Justificación:** 
-permite time travel, para ver visionados del pasado, y esta en formato tabla por defecto.
+* **Formato elegido:** Delta Lake
+* **Justificación:** Permite consultar versiones anteriores mediante *time travel*.
 ---
 
 ### 4. Flujo continuo de lecturas de temperatura de las cámaras frigoríficas.
-* **Formato elegido:** 
-AVRO
-* **Justificación:** 
-captura los movimientos en streaming, e ingesta rapida de datos.
+* **Formato elegido:** Avro
+* **Justificación:** Es adecuado para mensajes de streaming y admite esquemas evolutivos.
 ---
 
 ### 5. Recepción de pedidos de compra con un gran proveedor que usa EDI.
-* **Formato elegido:** 
-XML
-* **Justificación:**
-ya que soporta sistemas heredados, ya q es una estructura clara y concisa.
+* **Formato elegido:** XML
+* **Justificación:** Es un formato habitual en integraciones EDI y sistemas heredados.
 
 
 -------------------------------------------
@@ -89,38 +67,28 @@ ya que soporta sistemas heredados, ya q es una estructura clara y concisa.
 ## Ejercicio 3 — OLTP u OLAP
 
 ### 1. Aplicar un cupón de descuento en la caja.
-* **Tipo:** 
-oltp
-* **Justificación:** 
-es un descuentoq  opera el negocio, una escritura pequeña, y es una opreacion diaria.
+* **Tipo:** OLTP
+* **Justificación:** Es una operación pequeña y diaria del negocio.
 ---
 
 ### 2. Calcular la evolución de las ventas de productos ecológicos en los últimos 3 años.
-* **Tipo:** 
-olap
-* **Justificación:** 
-se solicitan datos historicos, y sirve para analizar y comprender la evolucion
+* **Tipo:** OLAP
+* **Justificación:** Analiza datos históricos para estudiar una evolución.
 ---
 
 ### 3. Consultar si queda aceite de oliva en la tienda de Valencia ahora mismo.
-* **Tipo:** 
-oltp
-* **Justificación:** 
-consulta puntual, en tiempo real sobre el estado del inventario.
+* **Tipo:** OLTP
+* **Justificación:** Es una consulta puntual sobre el inventario actual.
 ---
 
 ### 4. Detectar qué tiendas tienen más roturas de stock los lunes.
-* **Tipo:** 
-OLAP
-* **Justificación:** 
-analizando un patron historico sobre los lunes.
+* **Tipo:** OLAP
+* **Justificación:** Busca un patrón histórico por tienda y día de la semana.
 ---
 
 ### 5. Actualizar la dirección de entrega de un pedido online en curso.
-* **Tipo:** 
-oltp
-* **Justificación:**
-movimiento diario del cual es momentaneo, y no es necesario analizar nada.
+* **Tipo:** OLTP
+* **Justificación:** Es una actualización puntual de un pedido en curso.
 
 --------------------
 ## Ejercicio 4 — ¿Qué rol es responsable?
@@ -165,4 +133,58 @@ movimiento diario del cual es momentaneo, y no es necesario analizar nada.
 
 
 
-databricks, la priemra capa es la de las fuentes, la segunda es la de ingesta uy coneccion q tech usa data birkcs, para hacer eso en cada capa, luego datalake, q tech usa para hcaer eso, y lo mismo con procesamiento analitica y consumo, con todo con
+# Análisis comparativo: arquitecturas de datos por capas
+
+![alt text](image.png)
+
+| Opción | Almacenamiento y proceso | Consumo |
+| --- | --- | --- |
+| Databricks sobre AWS | S3, Delta Lake y Spark, con capas Bronze, Silver y Gold. | Databricks SQL o Tableau. |
+| Microsoft Fabric | OneLake, Data Factory, Spark y Lakehouse/Warehouse. | Power BI. |
+| AWS | S3, Glue o EMR y Redshift. | QuickSight. |
+| GCP | Cloud Storage, Dataflow o Dataproc y BigQuery. | Looker. |
+| Open Source | MinIO o HDFS, Kafka, Spark/Flink y Trino. | Superset o Metabase. |
+| Snowflake, dbt y DuckDB | Snowflake y dbt para transformar; DuckDB para análisis locales. | Power BI, Looker o Streamlit. |
+
+Todas pueden organizarse por capas Bronze, Silver y Gold. La diferencia principal está en el nivel de integración y dependencia del proveedor: Fabric ofrece una plataforma más unificada, mientras que las opciones open source permiten más control, pero requieren más configuración.
+
+-------------------------------
+# Caso práctico — Plataforma de datos de Grupo Alimenta
+
+## 1. Clasificación de fuentes
+* **TPV y ERP:** Estructurados y OLTP.
+* **App de fidelización:** Semiestructurada y OLTP.
+* **Sensores frigoríficos:** Semiestructurados y de streaming.
+* **Tarifas:** Estructuradas y en fichero.
+* **Facturas:** No estructuradas y en fichero.
+* **Meteorología y festivos:** Semiestructurados, recibidos por fichero o API.
+
+## 2. Arquitectura
+Elegiría **Microsoft Fabric** con OneLake y capas Bronze, Silver y Gold. Data Factory llevaría ficheros y APIs a Bronze; Event Hubs o Stream Analytics recogería los sensores. Spark limpiaría los datos y prepararía las tablas de Gold para los informes.
+
+## 3. Formatos
+En Bronze conservaría los formatos originales (`CSV`, `JSON` y `PDF`). En Silver y Gold usaría **Delta**, basado en Parquet, para controlar cambios y consultar versiones anteriores.
+
+## 4. Modelo Gold
+Usaría un esquema en estrella con la tabla de hechos `fact_ventas`, cuya granularidad sería una línea de ticket. Sus medidas serían unidades, importe, descuentos y margen; las dimensiones serían `dim_fecha`, `dim_tienda`, `dim_producto` y `dim_socio`.
+
+## 5. Roles
+* **Arquitecto de datos:** Define la arquitectura y las normas.
+* **DBA:** Gestiona rendimiento, copias y disponibilidad de Azure SQL y Cosmos DB.
+* **Ingeniero de datos:** Construye la ingesta y prepara Silver.
+* **Analytics Engineer:** Crea el modelo Gold, las métricas y las pruebas de calidad.
+* **Científico de datos:** Entrena el modelo de demanda.
+* **Ingeniero de IA:** Integra el asistente de atención al cliente.
+* **Analista de datos:** Crea el cuadro de mando en Power BI.
+
+## 6. Métricas y calidad
+Una rotura de stock ocurre cuando el inventario final diario de un producto activo es cero. En Gold comprobaría que no se repitan las líneas mediante `id_ticket` + `id_linea` y que las claves de tienda y producto existan en sus dimensiones.
+
+## 7. Ciencia de datos
+El modelo usaría ventas históricas, festivos, meteorología y promociones. Sus predicciones se guardarían en una tabla Gold como `gold_prevision_demanda`.
+
+## 8. Gobierno y Purview
+Como la app contiene datos personales, restringiría Bronze y anonimizaría o enmascararía correo y teléfono en Silver y Gold. Purview ayudaría a localizar esos datos, controlar accesos y seguir su recorrido hasta Power BI.
+
+## 9. Asistente online
+El asistente necesitaría pedidos, clientes, estado de preparación y tiempo estimado de entrega. Estos datos deberían estar actualizados y sin valores vacíos en campos importantes para evitar respuestas antiguas o incorrectas.
