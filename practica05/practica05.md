@@ -135,7 +135,7 @@
 
 # Análisis comparativo: arquitecturas de datos por capas
 
-![alt text](image.png)
+![Esquema comparativo de arquitecturas de datos](image.png)
 
 | Opción | Almacenamiento y proceso | Consumo |
 | --- | --- | --- |
@@ -146,7 +146,7 @@
 | Open Source | MinIO o HDFS, Kafka, Spark/Flink y Trino. | Superset o Metabase. |
 | Snowflake, dbt y DuckDB | Snowflake y dbt para transformar; DuckDB para análisis locales. | Power BI, Looker o Streamlit. |
 
-Todas pueden organizarse por capas Bronze, Silver y Gold. La diferencia principal está en el nivel de integración y dependencia del proveedor: Fabric ofrece una plataforma más unificada, mientras que las opciones open source permiten más control, pero requieren más configuración.
+Todas pueden organizarse por capas Bronze, Silver y Gold. Para Grupo Alimenta escogería Fabric porque el equipo ya trabaja con Power BI y necesita conectar TPV, ERP y sensores sin mantener muchos servicios separados. La opción open source daría más control, pero exigiría dedicar más tiempo a desplegar y mantener la plataforma.
 
 -------------------------------
 # Caso práctico — Plataforma de datos de Grupo Alimenta
@@ -160,13 +160,13 @@ Todas pueden organizarse por capas Bronze, Silver y Gold. La diferencia principa
 * **Meteorología y festivos:** Semiestructurados, recibidos por fichero o API.
 
 ## 2. Arquitectura
-Elegiría **Microsoft Fabric** con OneLake y capas Bronze, Silver y Gold. Data Factory llevaría ficheros y APIs a Bronze; Event Hubs o Stream Analytics recogería los sensores. Spark limpiaría los datos y prepararía las tablas de Gold para los informes.
+Elegiría **Microsoft Fabric** con OneLake y tres capas. Los CSV de ventas y empleados entrarían diariamente en Bronze; los sensores llegarían por streaming. En Silver normalizaría fechas, regiones y códigos de producto, y dejaría en Gold las tablas que consumiría Power BI. Así se conserva el dato original y se puede repetir una transformación si aparece un error.
 
 ## 3. Formatos
 En Bronze conservaría los formatos originales (`CSV`, `JSON` y `PDF`). En Silver y Gold usaría **Delta**, basado en Parquet, para controlar cambios y consultar versiones anteriores.
 
 ## 4. Modelo Gold
-Usaría un esquema en estrella con la tabla de hechos `fact_ventas`, cuya granularidad sería una línea de ticket. Sus medidas serían unidades, importe, descuentos y margen; las dimensiones serían `dim_fecha`, `dim_tienda`, `dim_producto` y `dim_socio`.
+Usaría un esquema en estrella con `fact_ventas`, una fila por línea de ticket. Guardaría unidades, importe neto, descuento y margen. Las dimensiones serían fecha, tienda, producto y socio; esta separación permitiría comparar, por ejemplo, ventas por tienda y mes sin volver a leer los ficheros originales.
 
 ## 5. Roles
 * **Arquitecto de datos:** Define la arquitectura y las normas.
@@ -184,7 +184,7 @@ Una rotura de stock ocurre cuando el inventario final diario de un producto acti
 El modelo usaría ventas históricas, festivos, meteorología y promociones. Sus predicciones se guardarían en una tabla Gold como `gold_prevision_demanda`.
 
 ## 8. Gobierno y Purview
-Como la app contiene datos personales, restringiría Bronze y anonimizaría o enmascararía correo y teléfono en Silver y Gold. Purview ayudaría a localizar esos datos, controlar accesos y seguir su recorrido hasta Power BI.
+Como la app contiene datos personales, limitaría Bronze al equipo de ingesta y enmascararía correo y teléfono antes de Silver. En Gold solo conservaría los identificadores necesarios para los análisis. Usaría Purview para localizar esos campos y comprobar su recorrido hasta Power BI.
 
 ## 9. Asistente online
-El asistente necesitaría pedidos, clientes, estado de preparación y tiempo estimado de entrega. Estos datos deberían estar actualizados y sin valores vacíos en campos importantes para evitar respuestas antiguas o incorrectas.
+El asistente consultaría el pedido, el estado de preparación y la fecha estimada de entrega. No le daría acceso directo a todos los datos del cliente: recibiría solo los campos necesarios y una respuesta preparada para cada estado del pedido. Antes de publicarlo comprobaría que los pedidos recientes tengan estado y fecha de entrega, porque una respuesta antigua sería peor que no responder.
