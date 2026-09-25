@@ -204,3 +204,47 @@ En **Connect**, comprobamos que podemos configurar el recurso en Windows, Linux 
 Finalmente, eliminamos el recurso para evitar que siga generando costes.
 
 ![Eliminación del recurso](img2/25.png)
+
+# Ejercicio 3: Exploración de Azure Cosmos DB
+
+## 1. Creación de la cuenta de Cosmos DB
+
+Creamos un recurso nuevo y seleccionamos **Azure Cosmos DB**.
+
+![Creación de Azure Cosmos DB](img3/01.png)
+
+Seleccionamos la opción **NoSQL** y completamos las especificaciones solicitadas.
+
+![Configuración de Cosmos DB para NoSQL](img3/02.png)
+
+Revisamos la configuración y seleccionamos **Create**.
+
+![Revisión y creación de Cosmos DB](img3/03.png)
+
+## 2. Explorador de datos
+
+Una vez creado el recurso, accedemos a él, abrimos el explorador de datos y seleccionamos **Quick start**.
+
+![Acceso al explorador de datos](img3/04.png)
+
+Se crea automáticamente una base de datos de ejemplo. Seleccionamos **Accept**.
+
+![Base de datos de ejemplo](img3/05.png)
+
+Seleccionamos **New item**, introducimos el contenido indicado y pulsamos **Save**.
+
+![Creación de un nuevo elemento](img3/06.png)
+
+Seleccionamos **New SQL Query** y ejecutamos la consulta.
+
+![Ejecución de una consulta SQL](img3/07.png)
+
+Modificamos la consulta con el contenido solicitado.
+
+![Modificación de la consulta](img3/08.png)
+
+Después, cerramos el explorador sin guardar cambios adicionales.
+
+## 3. Eliminación del recurso
+
+Finalmente, seleccionamos el recurso y eliminamos todos sus componentes para evitar costes adicionales.
