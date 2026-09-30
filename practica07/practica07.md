@@ -331,45 +331,121 @@ WHERE  r.fecha_hora >= '2026-09-16' and
  r.fecha_hora <= '2026-09-17';
 
 ```
-![alt text](image.png)
+![alt text](img/ejer22.png)
 ## Ejercicio 23
 Ese día hubo 7 reproducciones, pero el Ejercicio 22 solo devuelve 6. Explica qué fila falta y por qué. Reescribe la consulta para que aparezcan todas, mostrando (Anuncio) en el título y - en el artista cuando no haya canción.
 ```sql
+SELECT r.fecha_hora,
+       u.nombre_usuario, 
+       isnull(c.titulo,'(Anuncio)') as titulo,
+        isnull(a.nombre,'-') AS artista
+FROM   dbo.reproducciones AS r
+       INNER JOIN
+       dbo.usuarios AS u
+       ON r.usuario_id = u.usuario_id
+       left JOIN
+       dbo.canciones AS c
+       ON r.cancion_id = c.cancion_id
+       left JOIN
+       dbo.artistas AS a
+       ON a.artista_id = c.artista_id
+WHERE  r.fecha_hora >= '2026-09-16' and
+ r.fecha_hora <= '2026-09-17';
 
+ /*
+REGLA DE LOS JOINS (Ejemplo McDonald's)
+
+- INNER JOIN (El estricto): Exige que haya datos cruzados. Si un ticket (reproducción) no tiene hamburguesa (canción, porque es un anuncio), tira el ticket entero a la basura[cite: 1].
+
+- LEFT JOIN (El lógico): Guarda TODOS los tickets de la tabla principal (reproducciones)[cite: 1]. Si un ticket no tiene hamburguesa, simplemente deja ese hueco vacío (NULL), pero NO borra el ticket.
+
+- ISNULL(columna, 'texto'): Es como coger un rotulador y tachar el hueco vacío (NULL) escribiendo '(Anuncio)' para que el jefe sepa qué ha pasado[cite: 1].
+*/
 ```
-
+![alt text](img/ejer23.png)
 ## Ejercicio 24
-
+Con LEFT JOIN e IS NULL, obtén los usuarios que no tienen ninguna reproducción. Muestra el nombre de usuario, el plan y la fecha de alta.
 ```sql
-
+select u.nombre_usuario,
+		u.plan_suscripcion,
+		u.fecha_alta
+from dbo.usuarios as u
+left join
+dbo.reproducciones as r
+on u.usuario_id = r.usuario_id
+where r.reproduccion_id is NULL;
 ```
-
+![alt text](img/ejer24.png)
 ## Ejercicio 25
-
+Obtén el número de reproducciones de cada artista, incluidos los que no tienen ninguna. Ordena por reproducciones descendente y por nombre. Después cambia el conteo a COUNT(*) y explica por qué Sara Cometa pasa a tener 1.
 ```sql
-
+select a.nombre,
+count(*) as reproduccion
+from dbo.artistas as a
+left join
+dbo.canciones as c
+on a.artista_id = c.artista_id
+left join 
+dbo.reproducciones as r
+on r.cancion_id = c.cancion_id
+group by a.nombre
 ```
-
+![alt text](img/ejer25-1.png)
+![alt text](img/ejer25-2.png)
 ## Ejercicio 26
-
+Con un self join sobre empleados, muestra cada empleado con su puesto y el nombre de su jefe directo. Para quien no tiene jefe, muestra (sin jefe). Ordena por id de empleado.
 ```sql
-
+select
+e1.nombre,
+e1.puesto,
+ISNULL(e2.nombre, '(sin jefe)') AS jefe
+from empleados as e1
+left join
+dbo.empleados as e2
+on e1.jefe_id = e2.empleado_id
+order by e1.empleado_id
 ```
+![alt text](img/ejer26.png)
 
 ## Ejercicio 27
-
+Obtén los géneros (de la canción) con más de 3 reproducciones válidas, con el número de reproducciones y los minutos escuchados con un decimal. Ordena por reproducciones descendente.
 ```sql
-
+SELECT   g.nombre,
+         count(*) AS reproducciones_validas,
+         round(sum(r.segundos_escuchados) / 60, 1) AS minutos
+FROM     dbo.generos AS g
+         INNER JOIN
+         dbo.canciones AS c
+         ON g.genero_id = c.genero_id
+         INNER JOIN
+         dbo.reproducciones AS r
+         ON c.cancion_id = r.cancion_id
+WHERE    r.tipo_contenido = 'Canción'
+         AND r.segundos_escuchados >= 30
+GROUP BY g.nombre
+HAVING   COUNT(*) > 3
+ORDER BY reproducciones_validas DESC;
 ```
-
+![alt text](img/ejer27.png)
 ## Ejercicio 28
+Sonora quiere saber en qué países tiene presencia, ya sea por artistas o por usuarios. Obtén la lista de países sin repetir, ordenada. Después cambia a UNION ALL, cuenta las filas y explica la diferencia.
+### Diferencia entre UNION y UNION ALL
 
+Piensa que estás juntando dos listas de pedidos del McDonald's:
+
+* **`UNION` (La lista limpia):** Junta las dos listas y **borra los repetidos**. En tu ejercicio, te devuelve solo los **6 países únicos** (AR, CO, DE, ES, MX, PR) donde Sonora tiene presencia[cite: 1].
+* **`UNION ALL` (La pila de tickets):** Junta las listas **manteniendo todos los repetidos**. Como tienes 9 artistas y 8 usuarios, al apilarlos te salen las **17 filas** en total[cite: 1].
 ```sql
-
+SELECT pais FROM dbo.artistas
+UNION
+SELECT pais FROM dbo.usuarios
+ORDER BY pais;
 ```
-
+![alt text](img/ejer28-1.png)
+![alt text](img/ejer28-2.png)
+# 6. DDL: crear y modificar tablas
 ## Ejercicio 29
-
+Crea la tabla dbo.playlists con estas columnas y restricciones. Da nombre explícito a cada restricción.
 ```sql
 
 ```
