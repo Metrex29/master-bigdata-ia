@@ -250,35 +250,90 @@ GROUP BY dispositivo;
 ## Ejercicio 18
 Usando la clasificación del Ejercicio 11 (Corta, Media, Larga) sobre todo el catálogo, obtén cuántas canciones hay en cada categoría y su duración media. Ordena por número de canciones descendente y por categoría.
 ```sql
-
+SELECT   CASE WHEN duracion_seg < 180 THEN 'Corta' WHEN duracion_seg BETWEEN 180 AND 240 THEN 'Media' WHEN duracion_seg > 240 THEN 'Larga' END AS categoria,
+         count(*) AS num_canciones,
+         AVG(duracion_seg) AS duracion_media
+FROM     dbo.canciones
+GROUP BY CASE WHEN duracion_seg < 180 THEN 'Corta' WHEN duracion_seg BETWEEN 180 AND 240 THEN 'Media' WHEN duracion_seg > 240 THEN 'Larga' END
+ORDER BY num_canciones DESC, categoria ASC;
 ```
-
+![alt text](img/ejer18.png)
 ## Ejercicio 19
-
+Marketing busca "superoyentes": usuarios con más de 3 reproducciones de tipo Canción y más de 800 segundos escuchados en total. Muestra el nombre de usuario, el número de reproducciones y los segundos. Ordena por segundos de mayor a menor.
 ```sql
-
+SELECT u.nombre_usuario,
+       count(*) AS reproducciones,
+       sum(r.segundos_escuchados) AS segundos
+FROM   dbo.usuarios AS u
+       INNER JOIN
+       dbo.reproducciones AS r
+       ON u.usuario_id = r.usuario_id
+    where r.tipo_contenido = 'Canción'
+    group by u.usuario_id, u.nombre_usuario
+    having count(*) > 3
+    and sum(r.segundos_escuchados) > 800
 ```
+![alt text](img/ejer19.png)
 
 ## Ejercicio 20
-
+Obtén el número de reproducciones por plan de suscripción y tipo de contenido. Ordena por plan y tipo.
 ```sql
-
+SELECT   u.plan_suscripcion,
+         r.tipo_contenido,
+         count(*) AS reproducciones
+FROM     dbo.usuarios AS u
+         INNER JOIN
+         dbo.reproducciones AS r
+         ON u.usuario_id = r.usuario_id
+GROUP BY u.plan_suscripcion, r.tipo_contenido
+ORDER BY u.plan_suscripcion, r.tipo_contenido;
 ```
+![alt text](img/ejer20.png)
+
+# 5. JOIN y UNION
 
 ## Ejercicio 21
-
+Lista las canciones de artistas españoles con el nombre del artista y el nombre del género de la canción. Ordena por artista y título.
 ```sql
-
+SELECT a.nombre,
+       c.titulo,
+       g.nombre
+FROM   dbo.artistas AS a
+       INNER JOIN
+       dbo.canciones AS c
+       ON a.artista_id = c.artista_id
+       INNER JOIN
+       dbo.generos AS g
+       ON g.genero_id = a.genero_id
+       where a.pais = 'ES'
+    order by a.nombre asc
+            
 ```
-
+![alt text](img/ejer21.png)
 ## Ejercicio 22
-
+Muestra la actividad del 16/09/2026 con INNER JOIN: hora, usuario, título y artista, ordenada por fecha y hora. Filtra el día con un rango de fechas.
 ```sql
+SELECT r.fecha_hora,
+       u.nombre_usuario,
+       c.titulo,
+       a.nombre AS artista
+FROM   dbo.reproducciones AS r
+       INNER JOIN
+       dbo.usuarios AS u
+       ON r.usuario_id = u.usuario_id
+       INNER JOIN
+       dbo.canciones AS c
+       ON r.cancion_id = c.cancion_id
+       INNER JOIN
+       dbo.artistas AS a
+       ON a.artista_id = c.artista_id
+WHERE  r.fecha_hora >= '2026-09-16' and
+ r.fecha_hora <= '2026-09-17';
 
 ```
-
+![alt text](image.png)
 ## Ejercicio 23
-
+Ese día hubo 7 reproducciones, pero el Ejercicio 22 solo devuelve 6. Explica qué fila falta y por qué. Reescribe la consulta para que aparezcan todas, mostrando (Anuncio) en el título y - en el artista cuando no haya canción.
 ```sql
 
 ```
