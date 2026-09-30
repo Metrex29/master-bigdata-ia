@@ -355,11 +355,11 @@ WHERE  r.fecha_hora >= '2026-09-16' and
  /*
 REGLA DE LOS JOINS (Ejemplo McDonald's)
 
-- INNER JOIN (El estricto): Exige que haya datos cruzados. Si un ticket (reproducción) no tiene hamburguesa (canción, porque es un anuncio), tira el ticket entero a la basura[cite: 1].
+- INNER JOIN (El estricto): Exige que haya datos cruzados. Si un ticket (reproducción) no tiene hamburguesa (canción, porque es un anuncio), tira el ticket entero a la basura.
 
-- LEFT JOIN (El lógico): Guarda TODOS los tickets de la tabla principal (reproducciones)[cite: 1]. Si un ticket no tiene hamburguesa, simplemente deja ese hueco vacío (NULL), pero NO borra el ticket.
+- LEFT JOIN (El lógico): Guarda TODOS los tickets de la tabla principal (reproducciones). Si un ticket no tiene hamburguesa, simplemente deja ese hueco vacío (NULL), pero NO borra el ticket.
 
-- ISNULL(columna, 'texto'): Es como coger un rotulador y tachar el hueco vacío (NULL) escribiendo '(Anuncio)' para que el jefe sepa qué ha pasado[cite: 1].
+- ISNULL(columna, 'texto'): Es como coger un rotulador y tachar el hueco vacío (NULL) escribiendo '(Anuncio)' para que el jefe sepa qué ha pasado.
 */
 ```
 ![alt text](img/ejer23.png)
@@ -433,8 +433,8 @@ Sonora quiere saber en qué países tiene presencia, ya sea por artistas o por u
 
 Piensa que estás juntando dos listas de pedidos del McDonald's:
 
-* **`UNION` (La lista limpia):** Junta las dos listas y **borra los repetidos**. En tu ejercicio, te devuelve solo los **6 países únicos** (AR, CO, DE, ES, MX, PR) donde Sonora tiene presencia[cite: 1].
-* **`UNION ALL` (La pila de tickets):** Junta las listas **manteniendo todos los repetidos**. Como tienes 9 artistas y 8 usuarios, al apilarlos te salen las **17 filas** en total[cite: 1].
+* **`UNION` (La lista limpia):** Junta las dos listas y **borra los repetidos**. En tu ejercicio, te devuelve solo los **6 países únicos** (AR, CO, DE, ES, MX, PR) donde Sonora tiene presencia.
+* **`UNION ALL` (La pila de tickets):** Junta las listas **manteniendo todos los repetidos**. Como tienes 9 artistas y 8 usuarios, al apilarlos te salen las **17 filas** en total.
 ```sql
 SELECT pais FROM dbo.artistas
 UNION
@@ -447,65 +447,272 @@ ORDER BY pais;
 ## Ejercicio 29
 Crea la tabla dbo.playlists con estas columnas y restricciones. Da nombre explícito a cada restricción.
 ```sql
+CREATE TABLE dbo.playlists (
+    playlist_id INT IDENTITY (1, 1) NOT NULL,
+    usuario_id INT NOT NULL,
+    nombre NVARCHAR (100) NOT NULL,
+    es_publica BIT CONSTRAINT DF_playlists_es_publica DEFAULT 0 NOT NULL,
+    fecha_creacion DATETIME2 (0) CONSTRAINT DF_playlists_fecha_creacion DEFAULT SYSDATETIME() NOT NULL,
 
+    CONSTRAINT PK_playlists PRIMARY KEY (playlist_id),
+    CONSTRAINT FK_playlists_usuarios FOREIGN KEY (usuario_id) REFERENCES dbo.usuarios (usuario_id),
+    CONSTRAINT UQ_playlists_usuario_nombre UNIQUE (usuario_id, nombre)
+);
+/* 
+- IDENTITY(1,1): Clave autonumérica. SQL cuenta solo empezando en 1 Tú no insertas este dato.
+- DEFAULT: Rellena el hueco automáticamente si tú no lo pones al insertar (ej: 0, o SYSDATETIME() para la hora actual).
+- UNIQUE (col1, col2): Candado anti-duplicados. Bloquea que un mismo usuario tenga dos playlists con el mismo nombre.
+- CONSTRAINT: Sirve para darle un nombre a la regla. Si el insert falla, SQL te chiva exactamente qué regla ha saltado.
+*/
 ```
-
+![alt text](img/ejer29.png)
 ## Ejercicio 30
-
+Crea la tabla dbo.playlist_canciones, que relaciona cada playlist con sus canciones:
 ```sql
+CREATE TABLE dbo.playlist_canciones (
+    playlist_id int NOT NULL,
+    cancion_id int NOT NULL,
+    orden int NOT NULL,
+    fecha_agregada datetime2(0) NOT NULL CONSTRAINT DF_playlist_canciones_fecha DEFAULT SYSDATETIME(),
+    
+    CONSTRAINT PK_playlist_canciones PRIMARY KEY (playlist_id, cancion_id),
+    CONSTRAINT FK_pc_playlists FOREIGN KEY (playlist_id) REFERENCES dbo.playlists (playlist_id) ON DELETE CASCADE,
+    CONSTRAINT FK_pc_canciones FOREIGN KEY (cancion_id) REFERENCES dbo.canciones (cancion_id),
+    CONSTRAINT CK_playlist_canciones_orden CHECK (orden > 0)
+);
 
+/* 
+NUEVOS CONCEPTOS PARA EL EXAMEN:
+
+1. PRIMARY KEY (playlist_id, cancion_id) -> CLAVE PRIMARIA COMPUESTA:
+   Como aquí no hay un "ID autonumérico" propio, juntamos las dos columnas para crear una clave única. 
+   Esto garantiza que no puedas meter exactamente la misma canción dos veces dentro de la misma playlist. 
+   Es la fusión de ambos datos lo que no se puede repetir.
+
+2. ON DELETE CASCADE -> BORRADO EN CASCADA:
+   Piensa en los menús del McDonald's. Si el jefe decide borrar el "Menú Big Mac" del sistema, las patatas y la bebida asociadas a ese menú específico también deben desaparecer de la oferta. 
+   Aquí le decimos a SQL: "Si un usuario elimina su playlist en la tabla original, ven aquí y borra automáticamente todas las filas de canciones que estaban dentro de esa playlist". Evita que queden datos "huérfanos" o basura en la base de datos.
+
+3. CHECK (condición) -> EL PORTERO DE DISCOTECA (RESTRICCIÓN DE VALIDACIÓN):
+   Es una regla matemática estricta. Al poner CHECK (orden > 0), le estás diciendo a la base de datos que prohíba la entrada a cualquier dato que no cumpla esa condición. 
+   Si intentas insertar que la canción va en la posición 0 o en la posición -5 de la playlist, el "portero" (CHECK) te bloqueará el INSERT y dará error.
+*/
 ```
-
+![alt text](img/ejer30.png)
 ## Ejercicio 31
+Tras una reunión con Producto, hay dos cambios en `playlists`. Aplícalos con `ALTER TABLE`:
 
+- Añadir la columna opcional `descripcion` de tipo `nvarchar(200)`.
+- Añadir una restricción que obligue a que el nombre tenga al menos 3 caracteres.
 ```sql
 
 ```
+![alt text](img/ejer31.png)
 
+# 7. DML: insertar, actualizar y borrar
 ## Ejercicio 32
+Inserta en una sola instrucción estas tres playlists, sin indicar playlist_id, es_publica ni fecha_creacion. Después consulta la tabla.
+
+Salida esperada (la columna fecha_creacion mostrará la fecha y hora de tu ejecución):
 
 ```sql
+INSERT INTO dbo.playlists (usuario_id, nombre)
+VALUES 
+    (1, 'Perreo Mañanero'),
+    (2, 'Rock para currar'),
+    (3, 'Code & Techno');
+/*
+VALUES (...), (...): Puedes meter varias filas de golpe separándolas con comas en el mismo INSERT.
+Las columnas que no nombramos (es_publica, fecha, id) se rellenan solas gracias al DEFAULT y al IDENTITY que pusimos al crear la tabla.
+*/
 
 ```
-
+![alt text](img/ejer32.png)
 ## Ejercicio 33
+Añade canciones a las playlists:
+
+- A la playlist 1, las canciones 103, 104 y 113, con un `INSERT` de varias filas.
+- A la playlist 2, las canciones 106, 107 y 110, con un `INSERT` de varias filas.
+- A la playlist 3, todas las canciones de los géneros `House` y `Techno`, con un `INSERT ... SELECT` que use un JOIN con `generos` (sin escribir los ids de las canciones a mano).
 
 ```sql
+-- Playlist 1 (Insert múltiple manual)
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+VALUES (1, 103), (1, 104), (1, 113);
 
+-- Playlist 2 (Insert múltiple manual)
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+VALUES (2, 106), (2, 107), (2, 110);
+
+-- Playlist 3 (INSERT ... SELECT)
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id)
+SELECT 3, c.cancion_id
+FROM dbo.canciones c
+INNER JOIN dbo.generos g ON c.genero_id = g.genero_id
+WHERE g.nombre IN ('House', 'Techno');
+
+/*
+INSERT ... SELECT: Brutal para evitar escribir a mano. En lugar de poner "VALUES", haces un SELECT normal que busque las canciones de esos géneros, y todo el resultado de ese SELECT se inserta de golpe en la tabla de destino.
+*/
 ```
+![alt text](img/ejer33.png)
 
 ## Ejercicio 34
+Comprueba que las restricciones protegen los datos. Ejecuta cada intento por separado, anota el número de error y qué restricción lo provoca:
 
+1. Añadir otra vez la canción 103 a la playlist 1.
+2. Añadir la canción 999 a la playlist 1.
+3. Crear una playlist para alexbeats llamada `AB`.
+4. Crear otra playlist para alexbeats llamada `Perreo Mañanero`.
 ```sql
+-- Intento 1: Añadir otra vez la canción 103 a la playlist 1
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id) 
+VALUES (1, 103);
+/* Error 2627: Violación de la CLAVE PRIMARIA. Como esta pareja de IDs ya existe, impide los duplicados. */
 
+-- Intento 2: Añadir la canción 999 a la playlist 1
+INSERT INTO dbo.playlist_canciones (playlist_id, cancion_id) 
+VALUES (1, 999);
+/* Error 547: Conflicto de CLAVE FORÁNEA. La canción 999 no existe en la tabla principal de canciones. */
+
+-- Intento 3: Crear una playlist para alexbeats (1) llamada AB
+INSERT INTO dbo.playlists (usuario_id, nombre) 
+VALUES (1, 'AB');
+/* Error 547: Conflicto con el CHECK. El nombre tiene solo 2 letras y le pusimos un mínimo de 3. */
+
+-- Intento 4: Crear otra playlist para alexbeats llamada Perreo Mañanero
+INSERT INTO dbo.playlists (usuario_id, nombre) 
+VALUES (1, 'Perreo Mañanero');
+/* Error 2627: Violación de la regla UNIQUE. El usuario 1 ya tiene una lista con ese nombre exacto. */
 ```
-
+![alt text](img/ejer34.png)
 ## Ejercicio 35
+Aplica dos actualizaciones:
 
+- Añade a la playlist 2 la descripción `Guitarras para la oficina`.
+- Con un `UPDATE` que haga JOIN con `usuarios`, haz públicas todas las playlists cuyo dueño tenga plan `Premium`.
 ```sql
+-- Actualización 1: Añadir descripción a la playlist 2
+UPDATE dbo.playlists
+SET descripcion = 'Guitarras para la oficina'
+WHERE playlist_id = 2;
 
+-- Actualización 2: Hacer públicas las listas de los usuarios Premium
+UPDATE p
+SET p.es_publica = 1
+FROM dbo.playlists p
+INNER JOIN dbo.usuarios u ON p.usuario_id = u.usuario_id
+WHERE u.plan_suscripcion = 'Premium';
+
+/* 
+UPDATE con JOIN: Te permite actualizar una tabla (playlists) filtrando por una condición de otra tabla conectada (usuarios). 
+En T-SQL, primero pones UPDATE con el alias de la tabla que vas a modificar (p), luego el SET, y después montas el FROM y el JOIN normal.
+*/
 ```
-
+![alt text](img/ejer35.png)
 ## Ejercicio 36
-
+Obtén un resumen de las playlists: id, dueño, nombre, si es pública y número de canciones. Ordena por id.
 ```sql
+SELECT 
+    p.playlist_id,
+    u.nombre_usuario,
+    p.nombre,
+    p.es_publica,
+    COUNT(pc.cancion_id) AS num_canciones
+FROM dbo.playlists p
+INNER JOIN dbo.usuarios u ON p.usuario_id = u.usuario_id
+LEFT JOIN dbo.playlist_canciones pc ON p.playlist_id = pc.playlist_id
+GROUP BY 
+    p.playlist_id,
+    u.nombre_usuario,
+    p.nombre,
+    p.es_publica
+ORDER BY 
+    p.playlist_id;
 
+/*
+COUNT() con GROUP BY: Como pides contar canciones, tienes que agrupar por TODAS las demás columnas que has puesto en el SELECT.
+LEFT JOIN en el recuento: Usamos LEFT JOIN para conectar las canciones. Así, si en el futuro alguien crea una playlist sin canciones, saldrá en la tabla con un 0 en vez de desaparecer.
+*/
 ```
-
+![alt text](img/ejer36.png)
 ## Ejercicio 37
+Aplica estos borrados:
 
+1. Quita la canción `Forja` (110) de la playlist 2.
+2. Intenta borrar la playlist 3 directamente. Anota el error.
+3. Borra la playlist 3 correctamente, en el orden necesario.
+(paso por paso este ejreciico que si no da error)
 ```sql
+-- Paso 1: Quitar la canción Forja (110) de la playlist 2
+DELETE FROM dbo.playlist_canciones
+WHERE playlist_id = 2 AND cancion_id = 110;
 
+-- Paso 2: Intentar borrar la playlist 3 directamente (¡Dará error!)
+DELETE FROM dbo.playlists
+WHERE playlist_id = 3;
+
+/* 
+CHULETA: Error 547 (Conflicto de REFERENCE). 
+Como no le pusimos borrado en cascada al crear la tabla, SQL frena el borrado porque la playlist aún tiene canciones asociadas en la tabla intermedia. 
+*/
+
+-- Paso 3: Borrar la playlist 3 correctamente (orden lógico)
+
+-- 3.1 Primero vaciamos la caja (borramos sus canciones)
+DELETE FROM dbo.playlist_canciones
+WHERE playlist_id = 3;
+
+-- 3.2 Luego ya podemos destruir la caja (borrar la playlist)
+DELETE FROM dbo.playlists
+WHERE playlist_id = 3;
 ```
-
+![alt text](img/ejer37.png)
 ## Ejercicio 38
-
+Soporte quiere probar qué pasaría si marta_rock (usuario 2) pasara a Premium, sin que el cambio quede guardado. Dentro de una transacción explícita, actualiza su plan, consulta el valor, deshaz el cambio y vuelve a consultarlo.
 ```sql
+-- 1. Abrimos la sala de simulación
+BEGIN TRAN;
 
+-- 2. Hacemos el cambio
+UPDATE dbo.usuarios
+SET plan_suscripcion = 'Premium'
+WHERE usuario_id = 2;
+
+-- 3. Consultamos para ver que el cambio se ha aplicado temporalmente
+SELECT 
+    'Dentro de la transacción, tras el UPDATE' AS Momento, 
+    plan_suscripcion 
+FROM dbo.usuarios 
+WHERE usuario_id = 2;
+
+-- 4. Botón de deshacer (cancelamos todos los cambios hechos desde el BEGIN TRAN)
+ROLLBACK TRAN;
+
+-- 5. Consultamos de nuevo para confirmar que ha vuelto a ser Free
+SELECT 
+    'Después del ROLLBACK' AS Momento, 
+    plan_suscripcion 
+FROM dbo.usuarios 
+WHERE usuario_id = 2;
+
+/*
+- BEGIN TRAN: Inicia una transacción. A partir de aquí, ningún cambio es definitivo hasta que tú lo digas.
+- ROLLBACK TRAN: Cancela todos los cambios realizados desde el BEGIN TRAN (Deshacer).
+- COMMIT TRAN (no se usa aquí, pero para el examen): Es el botón de "Guardar". Si haces COMMIT en vez de ROLLBACK, los cambios se vuelven permanentes.
+*/
 ```
-
+![alt text](img/ejer38.png)
 ## Ejercicio 39
-
+Deja SonoraDB como estaba: elimina las tablas playlist_canciones y playlists en el orden correcto y de forma que el script no falle si ya no existen. Comprueba con sys.tables que vuelven a quedar las 8 tablas del Ejercicio 2.
 ```sql
+DROP TABLE IF EXISTS dbo.playlist_canciones;
+
+DROP TABLE IF EXISTS dbo.playlists;
+
+SELECT name AS nombre_tabla 
+FROM sys.tables
+ORDER BY name;
 
 ```
+![alt text](img/ejer39.png)
