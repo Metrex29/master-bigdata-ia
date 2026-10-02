@@ -1,0 +1,34 @@
+# SQL Server database files
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.trn
+
+# SQL Server local/user files
+*.user
+*.suo
+*.dbmdl
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+
+# Temporary documentation and presentation exports
+*.pdf.tmp
+*.pptx.tmp
+*.pdf~
+*.pptx~
+~$*.pptx
+~$*.docx
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs and generated output
+*.log
+out/
+tmp/
