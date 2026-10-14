@@ -53,3 +53,59 @@ error
 ## ejercicio 12 - 2
 ![alt text](image-25.png)
 
+## ejercicio 1 - 3
+![alt text](image-30.png)
+## ejercicio 2 - 3
+![alt text](image-29.png)
+## ejercicio 3 - 3
+## ejercicio 4 - 3
+![alt text](image-28.png)
+## ejercicio 5 - 3
+![alt text](image-31.png)
+## ejercicio 6 - 3
+![alt text](image-32.png) 
+## ejercicio 7 - 3
+## ejercicio 8 - 3
+## ejercicio 9 - 3
+![alt text](image-33.png)
+## ejercicio 10 - 3
+![alt text](image-34.png)
+## ejercicio 11 - 3
+![alt text](image-35.png)
+## ejercicio 12 - 3
+A No idempotente
+B No idempotente
+C Idempotente
+D Idempotente
+E No idempotente
+## ejercicio 13 - 3
+![alt text](image-36.png)
+
+
+## ejercicio 1 - 4
+![alt text](image-37.png)
+## ejercicio 2 - 4
+a) UPDATE afecta a filas válidas: Dispara.
+
+b) UPDATE no afecta a filas reales (ID 500 no existe), pero la instrucción en sí es correcta: Dispara.
+
+c) INSERT: No dispara (el trigger es solo para UPDATE y DELETE).
+
+d) DELETE del ID 103: Da error de clave foránea porque esa canción tiene reproducciones asociadas. Al abortarse la instrucción por error de FK, el trigger AFTER no dispara.
+
+e) DELETE de un ID que no existe (116): no borra filas, pero la instrucción es válida: Dispara.
+
+f) UPDATE sobre otra tabla (artistas): No dispara.
+![alt text](image-38.png)
+## ejercicio 3 - 4
+![alt text](image-39.png)
+## ejercicio 4 - 4
+
+## ejercicio 5 - 4
+## ejercicio 6 - 4
+## ejercicio 7 - 4
+## ejercicio 8 - 4
+## ejercicio 9 - 4
+## ejercicio 10 - 4
+## ejercicio 11 - 4
+## ejercicio 12 - 4
