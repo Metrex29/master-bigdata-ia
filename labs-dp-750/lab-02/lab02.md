@@ -1,39 +1,71 @@
 # Lab 02: Select and Configure Compute in Azure Databricks
-En este laboratorio vamos a aprender a crear un clúster de cómputo configurando su escalado y auto-apagado para ahorrar costes, y veremos cómo instalar librerías de Python tanto a nivel de clúster como a nivel de notebook.
 
-# Import the notebook
-Importamos el notebook del laboratorio copiando la URL proporcionada en **Workspace > Import > URL**:
-`https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/02-select-and-configure-compute.ipynb`
+Importamos el notebook del laboratorio en nuestro workspace:
 
+In your Azure Databricks workspace, select Workspace, right-click the folder, and select Import:
+- URL: `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/02-select-and-configure-compute.ipynb`
 
 
 # Exercise 1: Create and Configure an All-Purpose Cluster
-Vamos a **Compute > Create compute**. Desactivamos la vista simple (*Simple form dropdown to OFF*) y configuramos el clúster con estos parámetros:
-- **Cluster name**: `healthbridge-dev`
-- **Policy**: Unrestricted
-- **Cluster mode**: Multi node
-- **Access mode**: Standard
-- **Databricks Runtime**: La última versión LTS (Long Term Support).
-- **Worker**: Habilitamos *Autoscaling* (Min 1 - Max 3 workers).
-- **Auto termination**: Activado y configurado a 15 minutos de inactividad.
-- **Photon Acceleration**: Activado.
 
-Lanzamos la creación y esperamos a que el estado pase a *Running*:
+Creamos un clúster de desarrollo con las opciones de configuración solicitadas.
 
+## Task 1.1: Create a new all-purpose cluster
+
+In the left sidebar, select Compute, then Create compute. Turn OFF the Simple form. Set the following:
+- Cluster name: `healthbridge-dev`
+- Policy: Unrestricted
+- Cluster mode: Multi node
+- Access mode: Standard
+
+
+## Task 1.2: Configure performance and runtime settings
+
+Configuramos la versión, el tamaño de los workers y el auto-escalado para optimizar costes:
+
+- Databricks Runtime version: latest LTS
+- Worker type: memory-optimized instance (e.g., E-series VM)
+- Enable Autoscaling (Min workers: 1, Max workers: 3)
+- Auto termination: 15 minutes
+- Enable Photon Acceleration
+
+Select Create compute and wait for it to reach a Running state:
 
 
 # Exercise 2: Install a Cluster-Scoped Library
-Con el clúster ejecutándose, vamos a la pestaña **Libraries** dentro de la configuración del clúster `healthbridge-dev` y pulsamos en **Install new**.
 
-Seleccionamos **PyPI** y especificamos la versión exacta del paquete que queremos instalar para todo el clúster: `faker==40.8.0`. Esperamos a que su estado marque *Installed*:
+Instalamos la librería `faker` a nivel de clúster para generar datos sintéticos en nuestras pruebas.
 
+## Task 2.1: Install faker as a cluster-scoped library
 
+In the Compute page, select your `healthbridge-dev` cluster, go to the Libraries tab, and select Install new:
+- Library source: PyPI
+- Package: `faker==40.8.0`
 
-# Stop or delete the cluster
-Para evitar costes innecesarios de la máquina virtual (ya que usaremos Serverless para el resto de la práctica), volvemos a la pestaña **Compute**, seleccionamos nuestro clúster `healthbridge-dev` y procedemos a eliminarlo o detenerlo (*Terminate*).
-
+Select Install and wait for the library status to show Installed:
+![alt text](image.png)
 
 
 # Exercise 3: Work with Libraries in a Notebook
-Abrimos el notebook `02-select-and-configure-compute` que importamos al principio. 
-Nos aseguramos de conectarlo arriba a la izquierda al entorno de **Serverless compute** (ya que el clúster anterior lo hemos borrado) y ejecutamos los ejercicios de Python y SQL para instalar y usar la librería `faker` a nivel de celda de notebook (`%pip install`): 
+
+Abrimos el notebook importado y lo asociamos a un compute serverless para completar los ejercicios prácticos de código. *(Nota: terminamos borrando el clúster anterior para no gastar)*.
+
+## Attach the notebook to Serverless compute
+
+Open the `02-select-and-configure-compute` notebook. In the compute selector at the top, choose Serverless compute:
+![alt text](image-1.png)
+
+
+## Task 3.1 — Install the faker library notebook-scoped
+
+Instalamos la librería a nivel de notebook usando el comando mágico:
+
+```python
+%pip install faker==40.8.0
+![alt text](image-2.png)
+
+Task 4.1 — Generate a synthetic patient admissions DataFrame
+
+![alt text](image-3.png)
+Task 4.2 — Analyze admissions by diagnosis code
+![alt text](image-4.png)
