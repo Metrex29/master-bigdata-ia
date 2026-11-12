@@ -1,0 +1,71 @@
+"""Ejercicio I2 - Cuotas de tokens por equipo - IA Generativa
+Cada equipo tiene una cuota mensual de tokens. Se rechazan las peticiones que
+no caben y se muestra un panel de consumo ordenado por porcentaje."""
+
+class CuotaEquipo:
+    peticiones_rechazadas = 0
+    def __init__(self, equipo, limite_tokens):
+        self.equipo = equipo
+        self.limite_tokens = limite_tokens
+        # cada consumo es una tupla (caso_uso, tokens)
+        self.__consumos = []
+    def consumido(self):
+        total = 0
+        for caso_uso, tokens in self.__consumos:
+            total += tokens
+        return total
+    def restante(self):
+        return self.limite_tokens - self.consumido()
+    def registrar(self, caso_uso, tokens):
+        if tokens <= self.restante():
+            self.__consumos.append((caso_uso, tokens))
+            return True
+        else:
+            CuotaEquipo.peticiones_rechazadas += 1
+            return False
+    def porcentaje(self):
+        return round(self.consumido() / self.limite_tokens * 100, 1)
+    def top_caso_uso(self):
+        if not self.__consumos:
+            return None
+        por_caso = {}
+        for caso_uso, tokens in self.__consumos:
+            if caso_uso in por_caso:
+                por_caso[caso_uso] += tokens
+            else:
+                por_caso[caso_uso] = tokens
+        top = None
+        for caso_uso in por_caso:
+            if top is None or por_caso[caso_uso] > por_caso[top]:
+                top = caso_uso
+        return top
+    def __bool__(self):
+        return self.restante() > 0
+    def __lt__(self, otra):
+        return self.porcentaje() < otra.porcentaje()
+    def __str__(self):
+        # un # por cada 10 % (redondeando hacia abajo) y . para el resto
+        llenos = int(self.porcentaje() // 10)
+        barra = "#" * llenos + "." * (10 - llenos)
+        return f"{self.equipo:<10} [{barra}] {self.porcentaje()} %"
+
+marketing = CuotaEquipo("Marketing", 50_000)
+legal = CuotaEquipo("Legal", 20_000)
+soporte = CuotaEquipo("Soporte", 80_000)
+
+marketing.registrar("copys campaña", 18_000)
+marketing.registrar("traducciones", 9_000)
+marketing.registrar("copys campaña", 5_000)
+legal.registrar("resumen contratos", 15_000)
+print(legal.registrar("resumen contratos", 6_000))
+print(legal.registrar("cláusulas", 5_000))
+soporte.registrar("respuestas tickets", 12_000)
+
+panel = sorted([marketing, legal, soporte])
+panel.reverse()
+for cuota in panel:
+    print(cuota)
+print("Restante Legal:", legal.restante(), "| ¿Puede seguir?", bool(legal))
+print("Top Marketing:", marketing.top_caso_uso())
+print("Rechazadas en total:", CuotaEquipo.peticiones_rechazadas)
+print(CuotaEquipo("I+D", 10_000).top_caso_uso())
