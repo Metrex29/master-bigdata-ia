@@ -28,5 +28,5 @@ python_big_data_engineering/
 ├── .gitignore             # .venv, __pycache__, etc.
 ├── .vscode/settings.json
 ├── practica15/            # Clases 18 y 19 + ejercicios de la práctica 15
-└── practica16/            # Ejercicios de las clases 20 y 21
+└── practica16/            # Clases 20 y 21 + ejercicios de la práctica 16
 ```
