@@ -8,10 +8,10 @@ Entrega de la práctica 15 del máster de Big Data e IA. Contiene los ejemplos r
 
 | Bloque | Carpeta | Qué hay |
 |---|---|---|
-| Teoría clase 18 | `clase_18_clases_objetos/teoria/` | 17 ejemplos (secciones 2 - 7) |
-| Teoría clase 19 | `clase_19_detalles_clases_objetos/teoria/` | 15 ejemplos (secciones 1 - 6) |
-| Práctica 15 · Básicos | `clase_18_clases_objetos/ejercicios_basicos/` | B1 - B7 |
-| Práctica 15 · Intermedios | `clase_18_clases_objetos/ejercicios_intermedios/` | I1 - I6 |
+| Práctica 15 · Básicos | `ejercicios_basicos/` | B1 - B7 |
+| Práctica 15 · Intermedios | `ejercicios_intermedios/` | I1 - I6 |
+| Ejemplos clase 18 | `clase_18_clases_objetos/` | 17 ejemplos (secciones 2 - 7) |
+| Ejemplos clase 19 | `clase_19_detalles_clases_objetos/` | 15 ejemplos (secciones 1 - 6) |
 
 ### Clase 18 - Clases y objetos
 - **Crear objetos:** clases vacías con `pass`, `type()`, `isinstance()` y el problema de añadir atributos a mano.
@@ -57,17 +57,10 @@ Entrega de la práctica 15 del máster de Big Data e IA. Contiene los ejemplos r
 ```text
 practica15/
 ├── README.md                          # Este archivo
-│
-├── clase_18_clases_objetos/
-│   ├── README.md                      # Progreso de la clase
-│   ├── clase_18_02_ejercicios_clases_objetos.md
-│   ├── teoria/                        # .md de teoría + ejemplo_X_Y_....py
-│   ├── ejercicios_basicos/            # Práctica 15: B1 - B7
-│   └── ejercicios_intermedios/        # Práctica 15: I1 - I6
-│
-└── clase_19_detalles_clases_objetos/
-    ├── README.md                      # Progreso de la clase
-    └── teoria/                        # .md de teoría + ejemplo_X_Y_....py
+├── ejercicios_basicos/                # Práctica 15: B1 - B7
+├── ejercicios_intermedios/            # Práctica 15: I1 - I6
+├── clase_18_clases_objetos/           # .md de teoría + ejemplo_X_Y_....py
+└── clase_19_detalles_clases_objetos/  # .md de teoría + ejemplo_X_Y_....py
 ```
 
 ## Cómo ejecutarlo
