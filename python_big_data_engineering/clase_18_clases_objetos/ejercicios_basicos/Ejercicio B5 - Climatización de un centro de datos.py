@@ -3,7 +3,7 @@ class Climatizador:
     TEMP_MAX = 27
     def __init__(self,sala, consigna_inicial): 
         self.sala = sala
-        # esto entiendo q es como un getter
+        # atributo privado: desde fuera solo se lee con el metodo consigna()
         self.__consigna = self._limitar(consigna_inicial)
         # Crea una lista y guarda la primera temperatura como punto de partida
         self._historial = [self.__consigna]
@@ -17,12 +17,14 @@ class Climatizador:
     def ajustar(self, grados):
         temp = self.__consigna + grados
         self.__consigna = self._limitar(temp)
-        return self._historial.append(self.__consigna)
+        # append no devuelve nada (None), por eso se devuelve la consigna aparte
+        self._historial.append(self.__consigna)
+        return self.__consigna
     def consigna(self):
         return self.__consigna
     def __str__(self):
         cambios = len(self._historial) -1
-        return f"{self.sala} · {self.__consigna} °C · {cambios} cambios"
+        return f"Sala {self.sala} · {self.__consigna} °C · {cambios} cambios"
 
 sala_a = Climatizador("A", 22)
 sala_b = Climatizador("B", 31)
@@ -32,3 +34,9 @@ print(sala_b)
 print(sala_a._historial)
 print(vars(sala_b))
 print(hasattr(sala_a, "__consigna"), hasattr(sala_a, "_Climatizador__consigna"))
+
+# ¿Por qué hasattr(sala_a, "__consigna") devuelve False si el atributo existe?
+# Por el name mangling: cuando un atributo empieza por dos guiones bajos dentro
+# de una clase, Python le cambia el nombre a _NombreClase__atributo. Por eso en
+# el objeto no existe "__consigna" sino "_Climatizador__consigna" (se ve en
+# vars(sala_b)), y hasattr con el nombre original no lo encuentra.

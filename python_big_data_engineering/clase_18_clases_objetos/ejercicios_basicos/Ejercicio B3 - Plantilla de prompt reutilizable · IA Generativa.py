@@ -17,7 +17,7 @@ class PlantillaPrompt:
             for restriccion in self.restricciones:
                 lineas.append(f"- {restriccion}")
         lineas.append(f"Formato de salida: {self.formato_salida}")
-        lineas.append(f"Entrada: {entrada}")
+        lineas.append(f'Entrada: """{entrada}"""')
         
         return "\n".join(lineas)
     

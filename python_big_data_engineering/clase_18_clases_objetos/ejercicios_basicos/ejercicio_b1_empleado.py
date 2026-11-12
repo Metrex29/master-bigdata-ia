@@ -20,6 +20,9 @@ class Empleado:
     def asignar_proyecto(self, proyecto):
         if proyecto not in self.proyectos:
             self.proyectos.append(proyecto)
+
+    def __str__(self):
+        return f"{self.nombre} ({self.departamento}) · {len(self.proyectos)} proyectos"
             
 lucia = Empleado("Lucía Ortega", "Data Platform", 42000)
 mario = Empleado("Mario Gil", "BI", 35000)

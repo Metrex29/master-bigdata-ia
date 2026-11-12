@@ -10,7 +10,7 @@ Método cerrar(): si estaba activa, la desactiva, resta 1 a abiertas y devuelve 
 Método de clase estado_pool() (con @classmethod) que devuelve "2/3 conexiones en uso". Código de prueba:"""
 
 class ConexionBD:
-    max_conexiones = 3
+    MAX_CONEXIONES = 3
     abiertas = 0
     def __init__(self, servidor):
         self.servidor = servidor
@@ -18,7 +18,7 @@ class ConexionBD:
     def abrir(self):
         if self.activa == True:
             return "ya estaba abierta"
-        elif ConexionBD.abiertas >= ConexionBD.max_conexiones:
+        elif ConexionBD.abiertas >= ConexionBD.MAX_CONEXIONES:
             return "rechazada: límite alcanzado"
         else:
             self.activa = True
@@ -33,7 +33,7 @@ class ConexionBD:
             return "no estaba abierta"
     @classmethod
     def estado_pool(cls):
-        return f"{cls.abiertas}/{cls.max_conexiones} conexiones en uso"
+        return f"{cls.abiertas}/{cls.MAX_CONEXIONES} conexiones en uso"
     
 etl_ventas = ConexionBD("pg-prod-01")
 etl_stock = ConexionBD("pg-prod-01")

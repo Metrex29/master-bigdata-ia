@@ -17,10 +17,9 @@ class LlamadaLLM:
         return round(coste_in + coste_out, 6)
     def tokens_totales(self):
         return self.tokens_entrada + self.tokens_salida
-    def __str__(self):
-        return f"LLamadaLlM: {self.modelo}, {self.tokens_entrada} tokens de entrada, {self.tokens_salida} tokens de salida, coste: ${self.coste()}"
+    # sin __str__, print() usa __repr__
     def __repr__(self):
-        return f"LlamadaLlM('{self.modelo}', {self.tokens_entrada}, {self.tokens_salida})" 
+        return f"LlamadaLLM({self.modelo}, {self.tokens_totales()} tokens, ${self.coste()})"
     
 llamadas = [
     LlamadaLLM("modelo-lite", 1200, 300),
