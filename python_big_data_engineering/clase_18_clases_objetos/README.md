@@ -2,7 +2,7 @@
 
 ## Progreso
 - [x] Ejemplos de teoría (`teoria/`)
-- [ ] Ejercicios básicos (`ejercicios_basicos/`)
-- [ ] Ejercicios intermedios (`ejercicios_intermedios/`)
+- [x] Ejercicios básicos (`ejercicios_basicos/`)
+- [x] Ejercicios intermedios (`ejercicios_intermedios/`)
 - [ ] Ejercicios avanzados (`ejercicios_avanzados/`)
 - [ ] Caso de estudio (`caso_estudio/`)
