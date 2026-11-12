@@ -1,6 +1,4 @@
-"""Ejercicio propuesto P3 - Análisis de ejecuciones de pipelines de datos
-Informe de las ejecuciones correctas de varios pipelines ETL con lambda,
-filter(), map(), reduce() y sorted(), sin modificar los registros originales."""
+# Ejercicio propuesto P3 - Análisis de ejecuciones de pipelines de datos
 
 from functools import reduce
 

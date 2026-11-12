@@ -1,6 +1,4 @@
-"""Ejercicio P4 - Polimorfismo en un sistema de procesamiento de datos
-Herencia simple y polimorfismo, sin super(), sin herencia múltiple y sin if
-para elegir el comportamiento de cada tipo de archivo."""
+# Ejercicio P4 - Polimorfismo en un sistema de procesamiento de datos
 
 # ---------- Parte A: superclase ----------
 class ArchivoDatos:
@@ -57,25 +55,10 @@ archivos.append(archivo4)
 ejecutar_procesamiento(archivos[-1])
 
 # ---------- Preguntas ----------
-# 1. ¿Qué métodos heredan las clases hijas de ArchivoDatos?
-#    Heredan __init__ (por eso se crean con nombre y tamano sin escribir otro
-#    constructor), mostrar_informacion() y procesar(). procesar() lo heredan
-#    pero lo sobrescriben.
-#
-# 2. ¿Por qué las subclases sobrescriben procesar()?
-#    Porque cada formato se procesa de forma distinta. El procesar() de la
-#    superclase es genérico y no sirve para ninguno en concreto.
-#
-# 3. ¿Dónde se aplica exactamente el polimorfismo?
-#    En ejecutar_procesamiento(), en la línea archivo.procesar(): la misma
-#    llamada ejecuta un método distinto según la clase del objeto que llega.
-#
-# 4. ¿Por qué no hace falta if o elif para identificar cada tipo?
-#    Porque Python busca procesar() primero en la clase del objeto (y si no
-#    está, en la superclase). La decisión la toma el propio objeto, no la
-#    función.
-#
-# 5. ¿Qué ventaja da el polimorfismo al añadir ArchivoXML?
-#    Que basta con crear la clase nueva: ejecutar_procesamiento() y el bucle
-#    funcionan igual sin cambiar ni una línea. El código está abierto a
-#    ampliarse sin modificar lo que ya funciona.
+# 1. Heredan __init__, mostrar_informacion() y procesar() (procesar lo sobrescriben).
+# 2. Porque cada formato se procesa de una forma, el procesar() del padre es generico.
+# 3. En ejecutar_procesamiento(), en archivo.procesar(): la misma llamada hace
+#    una cosa distinta segun la clase del objeto.
+# 4. Porque python busca procesar() primero en la clase del objeto, asi que es
+#    el objeto el que decide, no la funcion.
+# 5. Que solo hay que crear la clase nueva, la funcion y el bucle no se tocan.

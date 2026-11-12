@@ -1,6 +1,4 @@
-"""Ejercicio I3 - Control de calidad de un lote de ingesta - Ingeniería de Datos
-Dos clases relacionadas por composición: ValidadorLote guarda objetos
-ReglaCalidad y separa los registros válidos de los rechazados."""
+# Ejercicio I3 - Control de calidad de un lote de ingesta - Ingeniería de Datos
 
 class ReglaCalidad:
     def __init__(self, columna, tipo, obligatoria=True, minimo=None):

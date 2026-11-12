@@ -1,7 +1,4 @@
-"""Ejercicio P2 - Refactorización de un sistema de dispositivos IoT
-La clase original DispositivoIoT tenía atributos que no usaban todos los
-sensores (profundidad, altitud...). Ahora la superclase solo guarda lo común y
-cada sensor añade lo suyo, así no hace falta el if por tipo."""
+# Ejercicio P2 - Refactorización de un sistema de dispositivos IoT
 
 class DispositivoIoT:
     def __init__(self, device_id, nombre, ubicacion, valor, unidad):

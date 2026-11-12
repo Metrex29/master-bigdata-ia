@@ -16,17 +16,17 @@ Windows 11 · Python 3.12 · PowerShell
 
 | Práctica | Clases | Carpeta |
 |---|---|---|
-| 15 - OOP: Métodos y Clases | 18 · Clases y objetos<br>19 · Detalles de clases y objetos | [`practica15/`](practica15/) |
-| 16 - OOP y Programación Funcional | 20 · Herencia y polimorfismo<br>21 · Programación funcional | [`practica16/`](practica16/) |
+| 15 - OOP: Métodos y Clases | 18 y 19 | [`practica15/`](practica15/) |
+| 16 - OOP y Programación Funcional | 20 y 21 | [`practica16/`](practica16/) |
 
 ## Mapa del proyecto
 
 ```text
 python_big_data_engineering/
-├── README.md              # Este archivo
-├── requirements.txt       # Solo biblioteca estándar
-├── .gitignore             # .venv, __pycache__, etc.
+├── README.md
+├── requirements.txt
+├── .gitignore
 ├── .vscode/settings.json
-├── practica15/            # Clases 18 y 19 + ejercicios de la práctica 15
-└── practica16/            # Clases 20 y 21 + ejercicios de la práctica 16
+├── practica15/            # Clases 18 y 19
+└── practica16/            # Clases 20 y 21
 ```

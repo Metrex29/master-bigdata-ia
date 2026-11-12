@@ -1,20 +1,11 @@
-"""Ejercicio 3 - Revisar, corregir y mejorar los ejemplos resueltos
-3.1 Polimorfismo: el "Botón Mágico"
-3.2 Herencia múltiple: el "Súper Héroe con Doble Poder"
-"""
+# Ejercicio 3 - Revisar, corregir y mejorar los ejemplos resueltos
 
-# =====================================================================
-# 3.1 Polimorfismo: el "Botón Mágico"
-# =====================================================================
-# Qué he corregido / mejorado:
-# - Animal.hacer_sonido() hacía `pass` y devolvía None. Ahora devuelve un
-#   sonido genérico, así un Animal sin subclase no imprime "None".
-# - Se añade el atributo `nombre` (en la superclase) y el método
-#   presentarse(), que usa hacer_sonido() de cada subclase.
-# - Se quita el bloque "Salida Esperada" con prints fijos: no comprobaba
-#   nada, solo repetía texto.
-# - Nueva subclase Vaca para demostrar que el bucle no cambia, y Cachorro
-#   (hija de Perro) que reutiliza el sonido del padre con super().
+# ---------- 3.1 Polimorfismo: el "Botón Mágico" ----------
+# Cambios:
+# - hacer_sonido() del padre hacia pass y devolvia None, ahora devuelve "..."
+# - atributo nombre y metodo presentarse()
+# - quito los prints de "Salida Esperada", no comprobaban nada
+# - nuevas clases Vaca y Cachorro (hija de Perro, usa super())
 
 class Animal:
     def __init__(self, nombre):
@@ -22,7 +13,6 @@ class Animal:
     def hacer_sonido(self):
         return "..."
     def presentarse(self):
-        # misma llamada para todos: cada subclase pone su sonido
         return f"{self.nombre} ({type(self).__name__}) hace: {self.hacer_sonido()}"
 
 class Perro(Animal):
@@ -43,7 +33,7 @@ class Vaca(Animal):
 
 class Cachorro(Perro):
     def hacer_sonido(self):
-        # reutiliza el sonido del perro y lo hace más agudo
+        # el sonido del perro pero mas agudo
         return super().hacer_sonido().replace("Guau", "Guí")
 
 animales_en_el_zoo = [Perro("Toby"), Gato("Misi"), Pato("Donald"), Vaca("Lola"), Cachorro("Rocky"), Animal("Desconocido")]
@@ -54,21 +44,13 @@ for animal in animales_en_el_zoo:
 print()
 
 
-# =====================================================================
-# 3.2 Herencia múltiple: el "Súper Héroe con Doble Poder"
-# =====================================================================
-# Qué he corregido / mejorado:
-# - El nombre de la clase llevaba tilde (SúperHeroeCombinado). Python lo
-#   admite, pero no es buena práctica: ahora es SuperHeroeCombinado.
-# - El original mezclaba super().__init__() con HeroeTelarana.__init__(self).
-#   Funcionaba de casualidad (porque HeroeVolador no llama a super()), pero
-#   si un padre usa super() se ejecutaría un constructor dos veces. Ahora
-#   todos los constructores son cooperativos: reciben lo suyo y pasan el
-#   resto con **kwargs a super().__init__(), respetando el MRO.
-# - Cada poder tiene su propio atributo (altura máxima y alcance).
-# - Se añade un tercer poder (HeroeFuerza) sin cambiar la clase hija más
-#   que en su lista de padres.
-# - Se quitan los prints fijos de "Salida Esperada".
+# ---------- 3.2 Herencia múltiple: el "Súper Héroe con Doble Poder" ----------
+# Cambios:
+# - la clase llevaba tilde (SúperHeroeCombinado), la cambio a SuperHeroeCombinado
+# - mezclaba super().__init__() con HeroeTelarana.__init__(self). Ahora todos
+#   los constructores usan super() con **kwargs y se llaman todos una vez
+# - cada poder tiene su atributo y añado un tercer poder (HeroeFuerza)
+# - quito los prints de "Salida Esperada"
 
 class HeroeVolador:
     def __init__(self, altura_maxima, **kwargs):
@@ -96,7 +78,7 @@ class HeroeFuerza:
 
 class SuperHeroeCombinado(HeroeVolador, HeroeTelarana, HeroeFuerza):
     def __init__(self, nombre, **kwargs):
-        # una sola llamada: super() recorre todos los padres por el MRO
+        # super() va recorriendo los padres en orden (MRO)
         super().__init__(**kwargs)
         self.nombre = nombre
         print(f"¡{self.nombre} ha nacido con poderes combinados!")

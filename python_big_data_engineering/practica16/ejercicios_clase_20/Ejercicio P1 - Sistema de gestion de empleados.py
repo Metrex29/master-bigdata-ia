@@ -1,6 +1,4 @@
-"""Ejercicio P1 - Sistema de gestión de empleados
-Superclase Empleado y tres subclases (Desarrollador, AnalistaDatos y
-AdministradorSistemas) que sobrescriben mostrar_informacion()."""
+# Ejercicio P1 - Sistema de gestión de empleados
 
 class Empleado:
     def __init__(self, id_empleado, nombre, salario_base, departamento):

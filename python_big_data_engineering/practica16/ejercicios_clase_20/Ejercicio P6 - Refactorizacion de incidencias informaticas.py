@@ -1,19 +1,13 @@
-"""Ejercicio P6 - Refactorización de un sistema de incidencias informáticas
-El programa original usaba listas paralelas, repetía tres veces los mismos
-bloques y usaba ifs anidados. Aquí se reparte en clases con herencia
-múltiple, super() y polimorfismo, manteniendo los mismos mensajes."""
+# Ejercicio P6 - Refactorización de un sistema de incidencias informáticas
 
-# ---------- Parte A: análisis del código original ----------
-# - Comunes a todas las incidencias: la línea separadora, número, empleado,
-#   descripción, la prioridad y "Incidencia registrada".
-# - Copiados tres veces: el bloque de datos comunes y el de la prioridad
-#   (uno por cada tipo: hardware, software y redes).
-# - Si las listas paralelas tienen distinta longitud, el while usa la de
-#   `numeros`: si otra es más corta da IndexError, y si es más larga sus
-#   datos sobrantes se ignoran sin avisar. Además nada garantiza que la
-#   posición 2 de cada lista sea de la misma incidencia.
-# - Dependen de la prioridad: el texto ALTA / MEDIA / BAJA.
-# - Dependen del tipo: solo la línea de "Solución".
+# ---------- Parte A: analisis del original ----------
+# - Comun a todas: separador, numero, empleado, descripcion, prioridad e
+#   "Incidencia registrada".
+# - Se repite 3 veces el bloque de datos y el de la prioridad.
+# - Si las listas no miden lo mismo: si alguna es mas corta da IndexError y
+#   si es mas larga lo que sobra no se usa.
+# - De la prioridad depende el texto ALTA / MEDIA / BAJA y del tipo solo la
+#   linea de Solucion.
 
 # ---------- Parte B: dos clases base ----------
 class Incidencia:

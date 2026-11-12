@@ -1,6 +1,4 @@
-"""Ejercicio I1 - Historial de conversación de un asistente · IA Generativa
-Dos clases relacionadas por composición: Conversacion guarda objetos Mensaje.
-El mensaje de sistema nunca se borra al recortar el historial."""
+# Ejercicio I1 - Historial de conversación de un asistente · IA Generativa
 
 class Mensaje:
     ROLES_VALIDOS = ("system", "user", "assistant")

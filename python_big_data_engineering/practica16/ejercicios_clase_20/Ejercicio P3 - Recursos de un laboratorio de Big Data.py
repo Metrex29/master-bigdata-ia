@@ -1,6 +1,4 @@
-"""Ejercicio P3 - Gestión de recursos de un laboratorio de Big Data
-Superclase RecursoComputacional y tres subclases (Ordenador, Servidor y
-DispositivoEdge). Se calcula el consumo de cada recurso y del laboratorio."""
+# Ejercicio P3 - Gestión de recursos de un laboratorio de Big Data
 
 class RecursoComputacional:
     TIPO = "Recurso"

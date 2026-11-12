@@ -1,6 +1,4 @@
-"""Ejercicio I2 - Cuotas de tokens por equipo - IA Generativa
-Cada equipo tiene una cuota mensual de tokens. Se rechazan las peticiones que
-no caben y se muestra un panel de consumo ordenado por porcentaje."""
+# Ejercicio I2 - Cuotas de tokens por equipo - IA Generativa
 
 class CuotaEquipo:
     peticiones_rechazadas = 0

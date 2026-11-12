@@ -1,6 +1,4 @@
-"""Ejercicio 1 - Superclase Vehiculo
-Superclase Vehiculo con los atributos comunes y cuatro subclases (Coche, Moto,
-Camion y Autobus) con sus atributos adicionales. Se crea un objeto de cada una."""
+# Ejercicio 1 - Superclase Vehiculo
 
 class Vehiculo:
     def __init__(self, matricula, marca, modelo, anio, color):

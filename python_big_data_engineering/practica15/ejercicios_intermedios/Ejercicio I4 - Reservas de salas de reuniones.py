@@ -1,6 +1,4 @@
-"""Ejercicio I4 - Reservas de salas de reuniones
-FranjaHoraria guarda las horas como minutos desde las 00:00 y Sala guarda sus
-reservas como tuplas (franja, responsable, asistentes)."""
+# Ejercicio I4 - Reservas de salas de reuniones
 
 class FranjaHoraria:
     def __init__(self, inicio, fin):

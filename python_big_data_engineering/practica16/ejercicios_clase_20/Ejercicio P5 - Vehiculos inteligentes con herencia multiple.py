@@ -1,7 +1,4 @@
-"""Ejercicio P5 - Sistema de vehículos inteligentes con herencia múltiple
-VehiculoInteligente hereda de cuatro clases base y todos los constructores
-son cooperativos: cada uno recoge sus atributos y pasa el resto con
-super().__init__(**kwargs)."""
+# Ejercicio P5 - Sistema de vehículos inteligentes con herencia múltiple
 
 # ---------- Parte A + C: clases base con super() cooperativo ----------
 class Vehiculo:
@@ -38,7 +35,6 @@ class SistemaDiagnostico:
     def __init__(self, nivel_bateria, temperatura_motor, **kwargs):
         self.nivel_bateria = nivel_bateria
         self.temperatura_motor = temperatura_motor
-        # es la ultima del MRO antes de object: kwargs ya llega vacio
         super().__init__(**kwargs)
     def mostrar_diagnostico(self):
         print(f"Nivel de batería: {self.nivel_bateria}%")
@@ -52,7 +48,7 @@ class VehiculoInteligente(
     SistemaDiagnostico
 ):
     def __init__(self, identificador_flota, **kwargs):
-        # una sola llamada inicializa las cuatro clases base siguiendo el MRO
+        # con una llamada se inicializan las 4 clases
         super().__init__(**kwargs)
         self.identificador_flota = identificador_flota
 
@@ -69,7 +65,7 @@ class VehiculoInteligente(
         print("Identificador:", self.identificador_flota)
         print()
         print("--- INFORMACIÓN DEL VEHÍCULO ---")
-        # el de Vehiculo (sin la linea de flota, que ya se ha mostrado arriba)
+        # el de Vehiculo, sin la linea de flota
         super().mostrar_informacion()
         print()
         print("--- SISTEMA GPS ---")
@@ -107,23 +103,16 @@ for vehiculo in [vehiculo1, vehiculo2]:
 print(VehiculoInteligente.__mro__)
 print([clase.__name__ for clase in VehiculoInteligente.__mro__])
 
-# 1. Clases que aparecen: VehiculoInteligente, Vehiculo, SistemaGPS,
-#    SistemaConectividad, SistemaDiagnostico y object.
-# 2. Sí coincide con la declaración: primero la propia clase y después los
-#    padres de izquierda a derecha, tal como se escribieron.
-# 3. object es la clase base de todas las clases de Python y siempre va al
-#    final del MRO. Su __init__ no recibe argumentos, por eso cuando la
-#    cadena llega a él kwargs tiene que estar vacío (cada clase ya ha cogido
-#    los suyos).
-# 4. Con super() cada constructor llama al SIGUIENTE del MRO, no a su padre
-#    directo, así se ejecutan los cuatro una sola vez y en orden. Si alguno
-#    no llamara a super(), la cadena se cortaría y las clases siguientes no
-#    inicializarían sus atributos (y daría AttributeError al usarlos).
-#    Llamándolos a mano (Vehiculo.__init__(self, ...)) habría que repetir
-#    todas las llamadas en la hija y se podrían ejecutar dos veces.
+# 1. Salen VehiculoInteligente, Vehiculo, SistemaGPS, SistemaConectividad,
+#    SistemaDiagnostico y object.
+# 2. Si, es el mismo orden en el que estan puestas en la declaracion.
+# 3. object es la clase de la que heredan todas, siempre va la ultima. Su
+#    __init__ no recibe nada, por eso kwargs tiene que llegar vacio.
+# 4. Porque super() llama al siguiente del MRO y asi se ejecutan los cuatro
+#    constructores una vez y en orden. Si uno no lo llama se corta la cadena y
+#    los demas atributos no se crean.
 
 # ---------- Parte G: comprobación ----------
 print()
 vehiculo1.mostrar_informacion()
-# Ahora se ejecuta el mostrar_informacion() de VehiculoInteligente, que
-# primero llama con super() al de Vehiculo y luego añade la flota.
+# ahora usa el de VehiculoInteligente: primero el de Vehiculo y luego la flota

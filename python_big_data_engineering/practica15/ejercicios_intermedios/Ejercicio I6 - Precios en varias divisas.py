@@ -1,6 +1,4 @@
-"""Ejercicio I6 - Precios en varias divisas
-Un marketplace vende en EUR, USD y GBP. Para sumar o comparar precios se pasan
-antes a euros con las tasas de la clase."""
+# Ejercicio I6 - Precios en varias divisas
 
 class Precio:
     # cuantos euros vale 1 unidad de cada divisa

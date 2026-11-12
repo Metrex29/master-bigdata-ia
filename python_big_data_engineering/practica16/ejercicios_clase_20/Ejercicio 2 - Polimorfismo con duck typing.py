@@ -1,7 +1,4 @@
-"""Ejercicio 2 - Dos ejemplos de polimorfismo mediante duck typing
-Duck typing: "si camina como un pato y hace cua, es un pato". A Python no le
-importa la clase del objeto, solo que tenga el método que se va a llamar.
-Por eso aquí las clases NO heredan de ninguna otra."""
+# Ejercicio 2 - Dos ejemplos de polimorfismo mediante duck typing
 
 # ---------- Ejemplo 1: exportar un informe a distintos formatos ----------
 

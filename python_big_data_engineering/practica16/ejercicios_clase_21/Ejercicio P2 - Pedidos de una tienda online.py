@@ -1,6 +1,4 @@
-"""Ejercicio propuesto P2 - Procesamiento de pedidos de una tienda online
-Pedidos completados, importe con IVA, facturación total y clasificación,
-usando lambda, filter(), map() y reduce() sin modificar la lista original."""
+# Ejercicio propuesto P2 - Procesamiento de pedidos de una tienda online
 
 from functools import reduce
 

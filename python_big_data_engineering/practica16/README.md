@@ -1,77 +1,68 @@
 # Práctica 16 - OOP y Programación Funcional
 
-**Alumno:** Carlos Picon
+**Autor:** Metrex29
 
-Entrega de la práctica 16 del máster de Big Data e IA. Contiene los ejemplos de teoría y los ejercicios de las clases 20 (herencia y polimorfismo) y 21 (comprehensions y programación funcional), solo con la biblioteca estándar de Python.
+## ¿De qué va la práctica?
+
+Práctica de Python del máster de Big Data e IA dividida en dos clases:
+
+- **Clase 20:** herencia, polimorfismo y herencia múltiple.
+- **Clase 21:** comprehensions y programación funcional (`lambda`, `map()`, `filter()` y `reduce()`).
+
+Están los ejercicios de las dos clases y los ejemplos de teoría pasados a archivos `.py`. Todo está hecho solo con la librería estándar de Python.
 
 ## Contenido
 
-| Bloque | Carpeta | Ejercicios |
-|---|---|---|
-| Ejercicios clase 20 | `ejercicios_clase_20/` | Ejercicio 1, 2 y 3, P1 - P6 |
-| Ejercicios clase 21 | `ejercicios_clase_21/` | P1, P2, P3 |
-| Ejemplos clase 20 | `clase_20_herencia_polimorfismo/` | 13 ejemplos + 2 ejemplos resueltos |
-| Ejemplos clase 21 | `clase_21_programacion_funcional/` | 9 ejemplos + 3 ejemplos resueltos |
-
-### Clase 20 - Herencia y polimorfismo
-| Ejercicio | Clases | Qué practica |
-|---|---|---|
-| Ejercicio 1 - Superclase Vehículo | `Vehiculo` → `Coche`, `Moto`, `Camion`, `Autobus` | Superclase con lo común y `super().__init__()` |
-| P1 - Gestión de empleados | `Empleado` → `Desarrollador`, `AnalistaDatos`, `AdministradorSistemas` | Sobrescribir `mostrar_informacion()` reutilizando el de la superclase |
-| P2 - Dispositivos IoT | `DispositivoIoT` → 4 sensores | Refactorizar una clase con atributos `None` a herencia, `isinstance()` y `vars()` |
-| P3 - Laboratorio de Big Data | `RecursoComputacional` → `Ordenador`, `Servidor`, `DispositivoEdge` | Consumo en kWh, contar por subclase y buscar el de mayor consumo |
-| Ejercicio 2 - Duck typing | Exportadores y canales de aviso | Polimorfismo **sin herencia**: basta con tener el mismo método |
-| P4 - Procesamiento de archivos | `ArchivoDatos` → `ArchivoCSV`, `ArchivoJSON`, `ArchivoTXT`, `ArchivoXML` | Polimorfismo sin `super()` ni `if`, ampliar sin tocar la función |
-| Ejercicio 3 - Revisar, corregir y mejorar | `Animal` → 5 animales · `SuperHeroeCombinado` | Polimorfismo con nuevos atributos y subclases; herencia múltiple cooperativa con `super()` y `**kwargs` |
-| P5 - Vehículos inteligentes | `VehiculoInteligente(Vehiculo, SistemaGPS, SistemaConectividad, SistemaDiagnostico)` | Herencia múltiple, `super().__init__(**kwargs)` cooperativo y `__mro__` |
-| P6 - Incidencias informáticas | `Incidencia` + `GestionPrioridad` → `TicketSoporte` → 4 tickets | Refactorizar listas paralelas e `if` anidados con herencia múltiple, `super()` y polimorfismo |
-
-### Clase 21 - Comprehensions y programación funcional
-| Ejercicio | Qué practica |
+| Carpeta | Qué hay |
 |---|---|
-| P1 - Envíos logísticos | `super().calcular_coste()`, list / set / dict comprehensions, función que recibe una función y función que devuelve otra (closure) |
-| P2 - Pedidos de una tienda online | `lambda`, `filter()`, `map()` y `reduce()` para filtrar, añadir el IVA y sumar |
-| P3 - Ejecuciones de pipelines | Dos `filter()`, `map()`, dos `reduce()` y `sorted()` con `key=lambda` |
+| `ejercicios_clase_20/` | Ejercicios 1, 2 y 3 y ejercicios propuestos P1 - P6 |
+| `ejercicios_clase_21/` | Ejercicios propuestos P1 - P3 |
+| `clase_20_herencia_polimorfismo/` | Teoría de la clase 20 y sus ejemplos |
+| `clase_21_programacion_funcional/` | Teoría de la clase 21 y sus ejemplos |
+
+### Ejercicios clase 20
+- **Ejercicio 1 - Vehículos:** superclase `Vehiculo` y subclases `Coche`, `Moto`, `Camion` y `Autobus`.
+- **Ejercicio 2 - Duck typing:** dos ejemplos de polimorfismo sin herencia (exportar un informe y avisos de un pipeline).
+- **Ejercicio 3 - Revisar y mejorar:** el ejemplo de los animales y el de los superhéroes, corregidos y con atributos y clases nuevas.
+- **P1 - Empleados:** `Empleado` con desarrolladores, analistas de datos y administradores de sistemas.
+- **P2 - Dispositivos IoT:** pasar una clase con muchos atributos a `None` a una superclase con cuatro sensores.
+- **P3 - Laboratorio de Big Data:** ordenadores, servidores y dispositivos Edge con su consumo en kWh.
+- **P4 - Procesar archivos:** CSV, JSON, TXT y XML con polimorfismo, sin `super()` ni `if`.
+- **P5 - Vehículos inteligentes:** herencia múltiple de cuatro clases con `super()` y `**kwargs`, y el MRO.
+- **P6 - Incidencias:** refactorizar un programa con listas paralelas e ifs anidados usando herencia múltiple y polimorfismo.
+
+### Ejercicios clase 21
+- **P1 - Envíos logísticos:** costes con herencia y `super()`, comprehensions y funciones que reciben o devuelven funciones.
+- **P2 - Pedidos de una tienda:** pedidos completados, IVA y facturación total con `filter()`, `map()` y `reduce()`.
+- **P3 - Pipelines de datos:** ejecuciones correctas, lentas, totales y orden por duración con `sorted()`.
 
 ### Ejemplos de teoría
-- **Clase 20:** herencia (`Mamifero` / `Elefante`), productos con y sin herencia, `isinstance()`, notificaciones con y sin polimorfismo, figuras con `math`, herencia múltiple, `super()` y MRO (coche y dispositivos IoT).
-- **Clase 21:** list / set / dict comprehensions, funciones como valores y closures, `lambda`, funciones de orden superior, `map()`, `filter()`, `reduce()` y los 3 ejemplos resueltos (servidores, ventas y pipelines).
+Clase 20: herencia con `Mamifero` y `Elefante`, productos con y sin herencia, `isinstance()`, notificaciones con y sin polimorfismo, figuras, instrumentos, herencia múltiple, `super()` y MRO.
 
-> Las preguntas de los enunciados (P4, P5, P6 y P1 de la clase 21) están respondidas en comentarios dentro de cada archivo.
+Clase 21: comprehensions de listas, conjuntos y diccionarios, funciones como valores, closures, `lambda`, `map()`, `filter()`, `reduce()` y los tres ejemplos resueltos (servidores, ventas y pipelines).
 
 ## Mapa del proyecto
 
 ```text
 practica16/
-├── README.md                     # Este archivo
+├── README.md
 ├── ejercicios_clase_20/
-│   ├── Ejercicio 1 - Superclase Vehiculo.py
-│   ├── Ejercicio P1 - Sistema de gestion de empleados.py
-│   ├── Ejercicio P2 - Refactorizacion de dispositivos IoT.py
-│   ├── Ejercicio P3 - Recursos de un laboratorio de Big Data.py
-│   ├── Ejercicio 2 - Polimorfismo con duck typing.py
-│   ├── Ejercicio P4 - Polimorfismo en procesamiento de datos.py
-│   ├── Ejercicio 3 - Revisar corregir y mejorar.py
-│   ├── Ejercicio P5 - Vehiculos inteligentes con herencia multiple.py
-│   └── Ejercicio P6 - Refactorizacion de incidencias informaticas.py
 ├── ejercicios_clase_21/
-│   ├── Ejercicio P1 - Analisis de envios logisticos.py
-│   ├── Ejercicio P2 - Pedidos de una tienda online.py
-│   └── Ejercicio P3 - Ejecuciones de pipelines de datos.py
-├── clase_20_herencia_polimorfismo/   # .md de teoría + ejemplo_XX_....py
-└── clase_21_programacion_funcional/  # .md de teoría + ejemplo_XX_....py
+├── clase_20_herencia_polimorfismo/   # .md de teoría + ejemplos
+└── clase_21_programacion_funcional/  # .md de teoría + ejemplos
 ```
 
 ## Cómo ejecutarlo
 
-1. Activa el entorno desde `python_big_data_engineering/`: `.venv\Scripts\Activate.ps1`.
-2. Entra en la carpeta del ejercicio.
-3. Ejecuta el archivo con ▶ en VS Code o con `python "nombre del archivo.py"`.
-4. Compara lo que sale en la terminal con la **Salida esperada** o las **Comprobaciones** del enunciado.
+1. Activar el entorno desde `python_big_data_engineering/` con `.venv\Scripts\Activate.ps1`.
+2. Entrar en la carpeta del ejercicio o del ejemplo.
+3. Ejecutar el archivo desde VS Code o con `python "nombre del archivo.py"`.
+4. Comparar lo que sale con la salida esperada o las comprobaciones del enunciado.
+
+Las preguntas de los enunciados (P4, P5, P6 de la clase 20 y P1 de la clase 21) están respondidas en comentarios dentro de cada archivo.
 
 ## Tecnologías
 
-- Python 3.12 (solo biblioteca estándar, `functools.reduce`).
+- Python 3.12.
 - VS Code y PowerShell.
 - Git y GitHub.
-- Markdown.

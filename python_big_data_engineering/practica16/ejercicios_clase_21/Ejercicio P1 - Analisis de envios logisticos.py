@@ -1,7 +1,4 @@
-"""Ejercicio propuesto P1 - Sistema de análisis de envíos logísticos
-Combina herencia y polimorfismo (calcular_coste), comprehensions (lista, set y
-diccionario) y programación funcional (funciones como argumento y funciones que
-devuelven funciones)."""
+# Ejercicio propuesto P1 - Sistema de análisis de envíos logísticos
 
 # ---------- Parte A: jerarquía de clases ----------
 class Envio:
@@ -38,12 +35,10 @@ envios = [
     EnvioNacional("E07", "Málaga", 1),
 ]
 
-# ¿Por qué envio.calcular_coste() ejecuta una versión distinta según el objeto?
-# Porque Python busca el método en la clase del objeto antes que en la
-# superclase. Cada subclase sobrescribe calcular_coste(), así que para un
-# EnvioUrgente se ejecuta el de EnvioUrgente, para un EnvioNacional el suyo,
-# etc. La llamada es la misma, pero el objeto decide qué código se ejecuta
-# (polimorfismo). Con super() cada una reutiliza el cálculo base peso * 2.
+# ¿Por que envio.calcular_coste() hace algo distinto segun el objeto?
+# Porque cada subclase sobrescribe calcular_coste() y python usa el de la clase
+# del objeto. La llamada es la misma pero cada envio calcula su tarifa
+# (polimorfismo), y con super() todas aprovechan el peso * 2 del padre.
 
 # ---------- Parte C: comprehensions ----------
 envios_caros = [envio.envio_id for envio in envios if envio.calcular_coste() >= 12]
@@ -58,7 +53,7 @@ def redondear_euros(importe):
     return round(importe, 2)
 
 def crear_descuento(porcentaje):
-    # la funcion interna "recuerda" el porcentaje (closure)
+    # la funcion de dentro se acuerda del porcentaje
     def aplicar_descuento(importe):
         return importe * (1 - porcentaje / 100)
     return aplicar_descuento
