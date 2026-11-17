@@ -7,6 +7,8 @@ En este laboratorio somos data engineers de **Northbank Financial**, un banco de
 - **Auditoría** de cualquier cambio en las transacciones → **Change Data Feed**.
 - **Recuperar datos** modificados por error sin restaurar backups → **time travel** y `RESTORE`.
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `banking_lab_carlos` en lugar de `banking_lab` para no chocar con otros usuarios.
+
 # Import the lab notebook
 
 **Workspace > ⋮ > Import > URL**:
@@ -30,7 +32,7 @@ storage_root = (
 )
 
 spark.sql(f"""
-    CREATE CATALOG IF NOT EXISTS banking_lab
+    CREATE CATALOG IF NOT EXISTS banking_lab_carlos
     MANAGED LOCATION '{storage_root}'
     COMMENT 'Northbank Financial lakehouse platform for customer analytics and regulatory reporting'
 """)
@@ -38,7 +40,7 @@ spark.sql(f"""
 
 ```sql
 %sql
-CREATE SCHEMA IF NOT EXISTS banking_lab.silver
+CREATE SCHEMA IF NOT EXISTS banking_lab_carlos.silver
   COMMENT 'Cleansed and enriched banking data — customer dimensions and transaction facts';
 ```
 
@@ -52,7 +54,7 @@ En una SCD Tipo 2 no se sobrescriben los cambios: se cierra la versión antigua 
 
 ```sql
 %sql
-CREATE TABLE IF NOT EXISTS banking_lab.silver.dim_customer (
+CREATE TABLE IF NOT EXISTS banking_lab_carlos.silver.dim_customer (
     customer_sk  BIGINT GENERATED ALWAYS AS IDENTITY,
     customer_id  STRING NOT NULL,
     full_name    STRING,
@@ -77,7 +79,7 @@ Hacemos clustering por `customer_id` y `transaction_date` porque son los filtros
 
 ```sql
 %sql
-CREATE TABLE IF NOT EXISTS banking_lab.silver.fact_transactions (
+CREATE TABLE IF NOT EXISTS banking_lab_carlos.silver.fact_transactions (
     transaction_id   STRING NOT NULL,
     account_id       STRING,
     customer_id      STRING,
@@ -97,11 +99,13 @@ TBLPROPERTIES (
 
 # Explore managed vs. external tables in Catalog Explorer
 
-Con las tablas ya creadas, vamos a **Catalog > banking_lab > silver > dim_customer > Details** y miramos el **Storage location**: lo gestiona Unity Catalog porque no indicamos ningún `LOCATION`, así que es una **tabla managed**. Repetimos con `fact_transactions` y vemos que aparece la información de **Clustering**.
+Con las tablas ya creadas, vamos a **Catalog > banking_lab_carlos > silver > dim_customer > Details** y miramos el **Storage location**: lo gestiona Unity Catalog porque no indicamos ningún `LOCATION`, así que es una **tabla managed**. Repetimos con `fact_transactions` y vemos que aparece la información de **Clustering**.
 
-> 📸 *Captura: Details de dim_customer con el Storage location*
+Lo mismo que muestra la pestaña **Details** lo comprobamos con la CLI (`databricks tables get`):
+
+![dim_customer: MANAGED, ubicación gestionada por UC y clustering por customer_id](00a-details-dim.png)
 >
-> 📸 *Captura: Details de fact_transactions con las columnas de clustering*
+![fact_transactions: MANAGED y clustering por customer_id y transaction_date](00b-details-fact.png)
 
 | | Managed table | External table |
 |---|---|---|
@@ -117,18 +121,18 @@ Con las tablas ya creadas, vamos a **Catalog > banking_lab > silver > dim_custom
 La celda ya crea el DataFrame con 8 clientes y les añade `valid_from = 2020-01-01`, `valid_to = 9999-12-31` e `is_current = true`. Solo falta escribirlo en la tabla:
 
 ```python
-df_initial.write.mode("append").saveAsTable("banking_lab.silver.dim_customer")
+df_initial.write.mode("append").saveAsTable("banking_lab_carlos.silver.dim_customer")
 print(f"Loaded {df_initial.count()} initial customer records.")
 ```
 
 ```sql
 %sql
 SELECT customer_sk, customer_id, full_name, city, segment, is_current
-FROM banking_lab.silver.dim_customer
+FROM banking_lab_carlos.silver.dim_customer
 ORDER BY customer_sk;
 ```
 
-> 📸 *Captura: los 8 clientes iniciales*
+![Carga inicial de 8 clientes](01-iniciales.png)
 
 ## Task 2.2: Load staging data with customer changes
 
@@ -147,7 +151,7 @@ Primer paso: con un `MERGE` cerramos la versión actual de los clientes que han 
 
 ```sql
 %sql
-MERGE INTO banking_lab.silver.dim_customer AS target
+MERGE INTO banking_lab_carlos.silver.dim_customer AS target
 USING staging_customers AS source
 ON target.customer_id = source.customer_id
    AND target.is_current = true
@@ -169,7 +173,7 @@ Segundo paso: insertamos una fila nueva para todo cliente del staging que **ya n
 
 ```sql
 %sql
-INSERT INTO banking_lab.silver.dim_customer
+INSERT INTO banking_lab_carlos.silver.dim_customer
     (customer_id, full_name, email, city, segment, account_type, valid_from, valid_to, is_current)
 SELECT
     s.customer_id,
@@ -184,7 +188,7 @@ SELECT
 FROM staging_customers s
 WHERE NOT EXISTS (
     SELECT 1
-    FROM banking_lab.silver.dim_customer d
+    FROM banking_lab_carlos.silver.dim_customer d
     WHERE d.customer_id = s.customer_id
       AND d.is_current = true
 );
@@ -197,14 +201,16 @@ Se insertan 4 filas.
 ```sql
 %sql
 SELECT customer_sk, customer_id, full_name, city, segment, valid_from, valid_to, is_current
-FROM banking_lab.silver.dim_customer
+FROM banking_lab_carlos.silver.dim_customer
 WHERE customer_id = 'C-1001'
 ORDER BY valid_from ASC;
 ```
 
 Salen dos versiones de Emma: London/Retail (cerrada) y Oxford/Premium (actual).
 
-> 📸 *Captura: las dos versiones de C-1001*
+![Staging, MERGE e INSERT del SCD Tipo 2](02-scd2-merge.png)
+
+![Las dos versiones de C-1001](03-historia-c1001.png)
 
 ## Task 2.5: Point-in-time customer lookup
 
@@ -213,7 +219,7 @@ Una versión estaba vigente en la fecha D si `valid_from <= D` y `valid_to > D`.
 ```sql
 %sql
 SELECT customer_id, full_name, city, segment, account_type
-FROM banking_lab.silver.dim_customer
+FROM banking_lab_carlos.silver.dim_customer
 WHERE valid_from <= TIMESTAMP '2020-06-15 00:00:00'
   AND valid_to   >  TIMESTAMP '2020-06-15 00:00:00'
 ORDER BY customer_id;
@@ -221,7 +227,7 @@ ORDER BY customer_id;
 
 Salen los 8 clientes originales tal como estaban (Emma en London, Sophia en Edinburgh y sin C-1009).
 
-> 📸 *Captura: perfil de los clientes a 2020-06-15*
+![Perfil de los clientes a 2020-06-15](04-point-in-time.png)
 
 # Exercise 3: Change Data Feed & FCA Audit Trail
 
@@ -246,13 +252,13 @@ SELECT
     _change_type,
     _commit_version,
     _commit_timestamp
-FROM table_changes('banking_lab.silver.fact_transactions', 0)
+FROM table_changes('banking_lab_carlos.silver.fact_transactions', 0)
 ORDER BY _commit_timestamp, transaction_id;
 ```
 
 Vemos las 10 filas `insert` y, para cada `UPDATE`, dos filas: `update_preimage` (antes) y `update_postimage` (después).
 
-> 📸 *Captura: auditoría completa del Change Data Feed*
+![Change Data Feed completo](05-cdf.png)
 
 ## Task 3.4: Isolate corrected records for FCA reporting
 
@@ -264,14 +270,14 @@ SELECT
     description,
     _change_type,
     _commit_timestamp
-FROM table_changes('banking_lab.silver.fact_transactions', 0)
+FROM table_changes('banking_lab_carlos.silver.fact_transactions', 0)
 WHERE _change_type = 'update_postimage'
 ORDER BY _commit_timestamp;
 ```
 
 Resultado: TXN-003 con 275.50 y TXN-007 con 1450.00.
 
-> 📸 *Captura: solo los registros update_postimage*
+![Solo update_postimage](06-postimage.png)
 
 # Exercise 4: Delta Lake Time Travel
 
@@ -279,12 +285,12 @@ Resultado: TXN-003 con 275.50 y TXN-007 con 1450.00.
 
 ```sql
 %sql
-DESCRIBE HISTORY banking_lab.silver.fact_transactions;
+DESCRIBE HISTORY banking_lab_carlos.silver.fact_transactions;
 ```
 
-Versión 0 = CREATE TABLE, versión 1 = INSERT, versiones 2 y 3 = los dos UPDATE.
+Versión 0 = CREATE TABLE, versión 1 = INSERT, versiones 2 y 3 = los dos UPDATE y versión 4 = un `OPTIMIZE` automático que lanza Databricks (no lo hacemos nosotros).
 
-> 📸 *Captura: DESCRIBE HISTORY de fact_transactions*
+![DESCRIBE HISTORY de fact_transactions](07-history.png)
 
 ## Task 4.2: Query original transaction amounts before corrections
 
@@ -293,7 +299,7 @@ Con `VERSION AS OF` consultamos la tabla tal como estaba en una versión anterio
 ```sql
 %sql
 SELECT transaction_id, amount, description
-FROM banking_lab.silver.fact_transactions VERSION AS OF 1
+FROM banking_lab_carlos.silver.fact_transactions VERSION AS OF 1
 WHERE transaction_id IN ('TXN-003', 'TXN-007');
 ```
 
@@ -305,24 +311,26 @@ Las correcciones eran un error, así que devolvemos la tabla a la versión 1:
 
 ```sql
 %sql
-RESTORE TABLE banking_lab.silver.fact_transactions TO VERSION AS OF 1;
+RESTORE TABLE banking_lab_carlos.silver.fact_transactions TO VERSION AS OF 1;
 ```
 
 ```sql
 %sql
 SELECT transaction_id, amount, description
-FROM banking_lab.silver.fact_transactions
+FROM banking_lab_carlos.silver.fact_transactions
 WHERE transaction_id IN ('TXN-003', 'TXN-007');
 -- TXN-003 = 250.00 'Grocery store', TXN-007 = 1500.00 'Business expense'
 ```
 
-> 📸 *Captura: importes restaurados*
+![VERSION AS OF 1](08-version-as-of.png)
 
-El `RESTORE` no borra el historial: se añade como una versión nueva (la 4), así que también queda registrado.
+![RESTORE y comprobación](09-restore.png)
+
+El `RESTORE` no borra el historial: se añade como una versión nueva (la 5), así que también queda registrado.
 
 # Clean up (optional)
 
 ```sql
 %sql
-DROP CATALOG IF EXISTS banking_lab CASCADE;
+DROP CATALOG IF EXISTS banking_lab_carlos CASCADE;
 ```
