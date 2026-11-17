@@ -1,10 +1,10 @@
 # Lab 03: Create and Organize Objects in Unity Catalog
 
-En este laboratorio montamos desde cero el espacio de nombres de Unity Catalog para la **Lakeside University**: un catálogo de desarrollo, los esquemas de la arquitectura medallion (bronze, silver, gold), tablas con claves primarias y foráneas, vistas, un volumen con un CSV y una función SQL reutilizable. Al final usamos `ALTER` para añadir una columna y etiquetar el catálogo.
+En este laboratorio montamos desde cero la estructura de Unity Catalog para la Lakeside University. Creamos un catálogo de desarrollo con sus esquemas bronze, silver y gold, las tablas con claves primarias y foráneas, un par de vistas, un volumen con un CSV y una función SQL. Al final usamos `ALTER` para añadir una columna y ponerle etiquetas al catálogo.
 
-> ℹ️ **Nombre del catálogo:** el enunciado usa `edu_dev`, pero los workspaces de Tajamar comparten el mismo metastore de Unity Catalog y ese nombre ya lo tenía otro usuario (`PERMISSION_DENIED: User does not have USE CATALOG on Catalog 'edu_dev'`). Por eso usamos `edu_dev_carlos`.
+Nota: el enunciado llama al catálogo `edu_dev`, pero al ejecutarlo me salía `PERMISSION_DENIED: User does not have USE CATALOG on Catalog 'edu_dev'`. En Tajamar todos los workspaces usan el mismo metastore y ese nombre ya lo había cogido otro compañero, así que lo he llamado `edu_dev_carlos`.
 
-Estructura final que vamos a crear:
+Esta es la estructura que vamos a crear:
 
 ```txt
 edu_dev_carlos  [catalog]  tags: environment, university, data_classification
@@ -20,15 +20,15 @@ edu_dev_carlos  [catalog]  tags: environment, university, data_classification
 
 # Import the lab notebook
 
-Vamos a **Workspace**, en nuestra carpeta de labs hacemos clic en **⋮ > Import**, elegimos **URL** y pegamos:
+Vamos a **Workspace**, en la carpeta de los labs le damos a **⋮ > Import**, elegimos **URL** y pegamos esta dirección:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/03-create-and-organize-objects-in-unity-catalog.ipynb`
 
-Abrimos el notebook y seleccionamos **Serverless** en el selector de compute.
+Abrimos el notebook y en el selector de compute de arriba elegimos **Serverless**:
 
-![Notebook importado](01-notebook.png)
+![alt text](01-notebook.png)
 
-![Compute Serverless seleccionado](01-serverless.png)
+![alt text](01-serverless.png)
 
 # Exercise 1: Set Up the Catalog Structure
 
@@ -54,11 +54,11 @@ spark.sql(f"""
 """)
 ```
 
-![Catálogo creado](02-catalogo.png)
+![alt text](02-catalogo.png)
 
 ## Task 1.2: Create medallion schemas
 
-Creamos los tres esquemas de la arquitectura medallion: **bronze** (datos en bruto), **silver** (datos limpios) y **gold** (datos agregados para análisis):
+Creamos los tres esquemas de la arquitectura medallion: bronze (datos en bruto), silver (datos limpios) y gold (datos agregados para análisis):
 
 ```sql
 %sql
@@ -72,11 +72,11 @@ CREATE SCHEMA IF NOT EXISTS edu_dev_carlos.gold
 COMMENT 'Aggregated, analytics-ready data';
 ```
 
-![Esquemas de edu_dev_carlos en Catalog Explorer](03-esquemas.png)
+![alt text](03-esquemas.png)
 
 # Exercise 2: Create Tables with Constraints
 
-En Unity Catalog las PK y FK son **informativas**: documentan el modelo y ayudan al optimizador, pero no impiden insertar datos que las incumplan.
+Ojo, en Unity Catalog las PK y FK son solo informativas. Sirven para documentar el modelo y ayudan al optimizador, pero si insertamos datos que no las cumplen no da error.
 
 ## Task 2.1: Create the `students` table
 
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS edu_dev_carlos.silver.enrollments (
 
 Ejecutamos sin modificar la celda que inserta los datos de ejemplo (10 alumnos, 6 asignaturas y 15 matrículas).
 
-![Datos de ejemplo insertados](04-insert.png)
+![alt text](04-insert.png)
 
 # Exercise 3: Create Views
 
@@ -153,7 +153,7 @@ JOIN edu_dev_carlos.silver.courses  c ON e.course_id  = c.course_id;
 
 ## Task 3.2: Create a materialized view for department statistics
 
-La vista materializada **sí guarda el resultado** precalculado, así que las consultas analíticas son más rápidas. La ponemos en `gold`:
+La vista materializada en cambio guarda el resultado ya calculado, y por eso las consultas van más rápido. Esta la dejamos en `gold`:
 
 ```sql
 %sql
@@ -168,7 +168,7 @@ JOIN edu_dev_carlos.silver.courses c ON e.course_id = c.course_id
 GROUP BY c.department;
 ```
 
-> ⚠️ Si falla, cambiamos el compute del notebook a un **Serverless SQL warehouse** (las vistas materializadas lo necesitan).
+Si esta celda da error hay que cambiar el compute del notebook a un **Serverless SQL warehouse**, que es lo que necesitan las vistas materializadas.
 
 Comprobamos el resultado:
 
@@ -179,11 +179,11 @@ SELECT * FROM edu_dev_carlos.gold.vw_department_enrollment_stats;
 
 Debe salir una fila por departamento (Computer Science, Data Science y Mathematics).
 
-![Vista materializada](05-vista-materializada.png)
+![alt text](05-vista-materializada.png)
 
 # Exercise 4: Create a Volume and Read Files
 
-Los volúmenes llevan la gobernanza de Unity Catalog también a los **archivos**, no solo a las tablas.
+Con los volúmenes podemos gestionar también archivos desde Unity Catalog, con los mismos permisos que las tablas.
 
 ## Task 4.1: Create a managed volume
 
@@ -208,7 +208,7 @@ df = spark.read.csv(
 display(df)
 ```
 
-![CSV leído desde el volumen](06-csv-volumen.png)
+![alt text](06-csv-volumen.png)
 
 # Exercise 5: Create a Reusable SQL Function
 
@@ -245,7 +245,7 @@ FROM edu_dev_carlos.silver.enrollments
 ORDER BY enrollment_id;
 ```
 
-![Función get_grade_classification](07-grade-classification.png)
+![alt text](07-grade-classification.png)
 
 # Exercise 6: DDL Operations
 
@@ -284,7 +284,7 @@ FROM system.information_schema.catalog_tags
 WHERE catalog_name = 'edu_dev_carlos';
 ```
 
-![DESCRIBE y tags del catálogo](08-describe-tags.png)
+![alt text](08-describe-tags.png)
 
 # Clean up (optional)
 

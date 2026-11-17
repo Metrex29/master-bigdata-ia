@@ -1,21 +1,12 @@
 # Lab 08: Cleanse, transform, and load data into Unity Catalog
 
-En este laboratorio somos data engineers de **Pristine Properties**, una inmobiliaria que trabaja en varias ciudades de Países Bajos. Los datos que llegan de las oficinas están sucios: precios sin precisión, anuncios duplicados, campos nulos y estadísticas en formato ancho. Los limpiamos y les damos forma para que sirvan para dashboards y análisis.
+En este lab trabajamos con los datos de Pristine Properties, una inmobiliaria de Países Bajos. Los datos que llegan de las oficinas vienen bastante mal: precios sin precisión, anuncios repetidos, nulos y unas estadísticas en formato ancho. Primero los perfilamos para ver qué hay, después elegimos bien los tipos, quitamos duplicados y nulos, hacemos algunos joins y terminamos con pivot y unpivot.
 
-| Exercise | Tema |
-|---|---|
-| 1 | Preparar catálogo, volumen y tablas bronze |
-| 2 | Perfilar los datos (`ANALYZE TABLE`, `describe()`, Data Profiling) |
-| 3 | Elegir bien los tipos de datos (`DECIMAL`, `TIMESTAMP_NTZ`, tipos complejos) |
-| 4 | Duplicados y valores nulos |
-| 5 | Joins con agentes y ventas |
-| 6 | Pivot y unpivot |
-
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `realestate_lab_carlos` en lugar de `realestate_lab` para no chocar con otros usuarios.
+Igual que en los otros labs, el catálogo lleva mi nombre: `realestate_lab_carlos`.
 
 # Import the lab notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/08-cleanse-transform-load-data-into-unity-catalog.ipynb`
 
@@ -29,7 +20,7 @@ Ejecutamos las tres celdas de preparación:
 2. Escriben 4 CSV en el volumen: `property_listings.csv` (33 anuncios con duplicados y nulos a propósito), `real_estate_agents.csv` (8 agentes), `property_sales.csv` (3 ventas) y `market_stats_wide.csv` (precios medios por mes, en formato ancho).
 3. Cargan los 4 CSV como tablas Delta en bronze: `listings`, `agents`, `sales` y `market_stats`.
 
-![CSV en el volumen y tablas bronze cargadas](01-bronze.png)
+![alt text](01-bronze.png)
 
 # Exercise 2: Profile the Listings Data
 
@@ -47,7 +38,7 @@ ANALYZE TABLE realestate_lab_carlos.bronze.listings COMPUTE STATISTICS FOR ALL C
 DESCRIBE TABLE EXTENDED realestate_lab_carlos.bronze.listings;
 ```
 
-![ANALYZE TABLE y DESCRIBE TABLE EXTENDED (fila Statistics: 33 rows)](02-analyze.png)
+![alt text](02-analyze.png)
 
 ## Task 2: Generate summary statistics using PySpark
 
@@ -58,7 +49,7 @@ df.describe().show()
 
 `describe()` da count, mean, stddev, min y max de cada columna. En el `count` ya se ve que `bedrooms`, `bathrooms`, `list_price` y `status` tienen menos de 33 valores, es decir, que hay nulos.
 
-![describe() de listings](03-describe.png)
+![alt text](03-describe.png)
 
 ## Non-notebook task: Create a data profile in Catalog Explorer
 
@@ -66,9 +57,9 @@ En **Catalog > realestate_lab_carlos > bronze > listings > Quality > Enable**, e
 
 En el dashboard revisamos los nulos por columna, los valores distintos y la distribución de `list_price`.
 
-![Pestaña Quality de listings](15-data-quality.png)
+![alt text](15-data-quality.png)
 
-> ℹ️ En nuestro workspace la pestaña **Quality** activa primero la **Anomaly detection**, que se queda en *Training in progress* (según Databricks, los resultados tardan días o hasta 2 semanas), y la tarjeta **Data profiling** sale como *Disabled*, así que el dashboard del perfil no llega a generarse. Los mismos datos (nulos, distintos, mínimos y máximos) los hemos sacado en el notebook con `ANALYZE TABLE` y `describe()`.
+En mi workspace, al darle a **Enable** se activa primero la **Anomaly detection**, que se queda en *Training in progress* (Databricks dice que puede tardar días o hasta 2 semanas), y el **Data profiling** sale como *Disabled*, así que el dashboard no se llega a generar. Los nulos, valores distintos, mínimos y máximos ya los tenemos de antes con `ANALYZE TABLE` y `describe()`.
 
 # Exercise 3: Choosing the Right Data Types
 
@@ -99,7 +90,7 @@ FROM realestate_lab_carlos.bronze.listings;
 SELECT * FROM realestate_lab_carlos.silver.listings_typed LIMIT 5;
 ```
 
-![DOUBLE vs DECIMAL y tabla listings_typed](04-decimal.png)
+![alt text](04-decimal.png)
 
 ## Task 2: TIMESTAMP vs TIMESTAMP_NTZ for viewing appointments
 
@@ -113,11 +104,11 @@ Ejecutamos la celda que crea la vista `viewing_appointments` y cambia la zona a 
 SET TIME ZONE 'UTC';
 ```
 
-![TIMESTAMP vs TIMESTAMP_NTZ en America/New_York](05-timestamp-ntz.png)
+![alt text](05-timestamp-ntz.png)
 
-## Task 3: Complex types — ARRAY, MAP, and STRUCT
+## Task 3: Complex types, ARRAY, MAP, and STRUCT
 
-**3a.** Creamos una vista temporal con los tres tipos complejos:
+3a. Creamos una vista temporal con los tres tipos complejos:
 
 ```sql
 %sql
@@ -141,7 +132,7 @@ AS t(property_id, amenities, features, address);
 SELECT * FROM listings_enriched;
 ```
 
-**3b.** Accedemos a cada tipo: el `ARRAY` por posición (empieza en 0), el `MAP` por clave y el `STRUCT` con un punto:
+3b. Accedemos a cada tipo: el `ARRAY` por posición (empieza en 0), el `MAP` por clave y el `STRUCT` con un punto:
 
 ```sql
 %sql
@@ -153,7 +144,7 @@ SELECT
 FROM listings_enriched;
 ```
 
-![ARRAY, MAP y STRUCT](06-tipos-complejos.png)
+![alt text](06-tipos-complejos.png)
 
 # Exercise 4: Handling Duplicates and Missing Values
 
@@ -172,7 +163,7 @@ ORDER BY occurrence_count DESC;
 
 Salen 3 propiedades repetidas: `PROP-001`, `PROP-002` y `PROP-003` (se volvieron a publicar con otro precio).
 
-![Duplicados y QUALIFY ROW_NUMBER()](07-duplicados.png)
+![alt text](07-duplicados.png)
 
 ## Task 2: Keep the most recently updated listing per property
 
@@ -211,9 +202,9 @@ display(df_deduped)
 
 Pasamos de 33 a 30 filas.
 
-> ⚠️ En Spark distribuido, `dropDuplicates` después de `orderBy` **no garantiza** quedarse con la primera fila ordenada. Para producción es más seguro usar la ventana con `ROW_NUMBER()` de la Task 2.
+Cuidado con esto: como Spark trabaja en paralelo, `dropDuplicates` después de un `orderBy` no siempre se queda con la primera fila ordenada. Si es para algo serio es mejor usar la ventana con `ROW_NUMBER()` de la Task 2.
 
-![dropDuplicates: 33 → 30](08-dropduplicates.png)
+![alt text](08-dropduplicates.png)
 
 ## Task 4: Handle null and missing values
 
@@ -237,7 +228,7 @@ display(df_clean)
 
 Pasamos de 33 a 31 filas (se van `PROP-023` y `PROP-029`, que no tenían precio).
 
-![dropna y fillna: 33 → 31](09-nulos.png)
+![alt text](09-nulos.png)
 
 # Exercise 5: Joining Listings with Agents and Sales Data
 
@@ -257,7 +248,7 @@ result = (
 display(result)
 ```
 
-![Inner join listings + agents](10-join-agentes.png)
+![alt text](10-join-agentes.png)
 
 ## Task 2: Find agents with no listings
 
@@ -274,9 +265,9 @@ result = (
 display(result)
 ```
 
-Sale un solo agente: **108 – Robert Mulder** (Canal Ring Realty).
+Sale un solo agente: 108 – Robert Mulder (Canal Ring Realty).
 
-![Agente sin anuncios](11-agentes-sin-anuncios.png)
+![alt text](11-agentes-sin-anuncios.png)
 
 ## Task 3: Find unsold listings
 
@@ -298,7 +289,7 @@ display(result)
 
 Salen todos los anuncios menos los de `PROP-005`, `PROP-011` y `PROP-016`, que son los vendidos.
 
-![Anuncios sin vender](12-sin-vender.png)
+![alt text](12-sin-vender.png)
 
 # Exercise 6: Pivot and Unpivot Market Statistics
 
@@ -322,7 +313,7 @@ PIVOT (
 ORDER BY city;
 ```
 
-![PIVOT por ciudad y tipo](13-pivot.png)
+![alt text](13-pivot.png)
 
 ## Task 2: Unpivot the monthly market statistics
 
@@ -343,7 +334,7 @@ ORDER BY city, month;
 
 Pasamos de 7 filas × 13 columnas a 84 filas × 3 columnas.
 
-![UNPIVOT de los 12 meses](14-unpivot.png)
+![alt text](14-unpivot.png)
 
 # Clean up (optional)
 

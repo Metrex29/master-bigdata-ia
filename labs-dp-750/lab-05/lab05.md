@@ -1,18 +1,12 @@
 # Lab 05: Govern Unity Catalog Objects
 
-En este laboratorio somos data engineers de **AutoSphere AG**, un fabricante de coches con una plataforma de vehículos conectados. El equipo de gobierno del dato pide tres cosas:
+En este lab estamos en AutoSphere AG, un fabricante de coches con vehículos conectados. Nos piden controlar cuánto historial se guarda de la telemetría (por el RGPD no se puede guardar de más), poder ver de dónde sale cada tabla y saber quién ha accedido a los datos. Para eso usamos tags, las propiedades de retención de Delta con `VACUUM`, el linaje de Catalog Explorer y las tablas de sistema `system.access.*`.
 
-- **Retención**: la telemetría crece muy rápido y por el RGPD no podemos guardar historial de más.
-- **Linaje**: saber de dónde sale cada tabla y qué depende de ella.
-- **Auditoría**: poder consultar quién accedió a qué datos y cuándo.
-
-Lo resolvemos con tags, propiedades de retención de Delta, `VACUUM`, el linaje de Catalog Explorer y las tablas de sistema `system.access.*`.
-
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `automotive_catalog_carlos` en lugar de `automotive_catalog` para no chocar con otros usuarios.
+Como en los labs anteriores, he añadido `_carlos` al nombre del catálogo (`automotive_catalog_carlos`) para que no choque con los de mis compañeros.
 
 # Import the lab notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/05-govern-unity-catalog-objects.ipynb`
 
@@ -43,7 +37,7 @@ CREATE TABLE IF NOT EXISTS automotive_catalog_carlos.governance_lab.vehicle_tele
 -- (+ CREATE TABLE customer_registrations AS SELECT ... y los INSERT de ejemplo)
 ```
 
-![Esquema y tablas creados](01-tablas.png)
+![alt text](01-tablas.png)
 
 # Exercise 2: Tag Data Assets for Governance
 
@@ -93,7 +87,7 @@ WHERE catalog_name = 'automotive_catalog_carlos'
 ORDER BY column_name, tag_name;
 ```
 
-![Tags de tabla y de columna](02-tags.png)
+![alt text](02-tags.png)
 
 # Exercise 3: Configure Data Retention
 
@@ -126,7 +120,7 @@ ORDER BY event_id;
 
 Quedan 5 filas; la de `VH-003` ya no aparece.
 
-![Retención y borrado de VH-003](03-delete.png)
+![alt text](03-delete.png)
 
 ## Task 3.3: Run VACUUM to purge deleted data files
 
@@ -139,7 +133,7 @@ VACUUM automotive_catalog_carlos.governance_lab.vehicle_telemetry RETAIN 168 HOU
 
 ## Task 3.4: Enable predictive optimization
 
-Con esto Databricks lanza automáticamente `OPTIMIZE` y `VACUUM` en las tablas del esquema, sin tener que programarlos:
+Así Databricks se encarga de lanzar `OPTIMIZE` y `VACUUM` en las tablas del esquema cuando hace falta, y no tenemos que programarlos nosotros:
 
 ```sql
 %sql
@@ -147,7 +141,7 @@ ALTER SCHEMA automotive_catalog_carlos.governance_lab
 ENABLE PREDICTIVE OPTIMIZATION;
 ```
 
-![VACUUM y predictive optimization](04-vacuum.png)
+![alt text](04-vacuum.png)
 
 # View data lineage in Catalog Explorer
 
@@ -157,13 +151,13 @@ Esta parte se hace desde la interfaz, no en el notebook.
 
 Vamos a **Catalog > automotive_catalog_carlos > governance_lab > vehicle_telemetry > Lineage > See Lineage Graph**. El grafo muestra qué notebooks escribieron en la tabla y qué depende de ella:
 
-![Grafo de linaje de vehicle_telemetry](08-lineage-graph.png)
+![alt text](08-lineage-graph.png)
 
 ## View column-level lineage
 
 En el grafo seleccionamos una tabla y hacemos clic en una columna (por ejemplo `vehicle_id`) para ver de qué columnas de origen procede.
 
-> ℹ️ En nuestro caso el grafo solo muestra los huecos genéricos de *Producers* y *Consumers*, sin el notebook ni las tablas relacionadas, y el linaje por columna no muestra nada. El linaje de Unity Catalog se lee de `system.access`, y no tenemos permisos sobre ese esquema (ver Exercise 4).
+En nuestro caso el grafo solo muestra los huecos genéricos de *Producers* y *Consumers*, sin el notebook ni las tablas relacionadas, y el linaje por columna no muestra nada. El linaje de Unity Catalog se lee de `system.access`, y no tenemos permisos sobre ese esquema (ver Exercise 4).
 
 ## View table history
 
@@ -171,7 +165,7 @@ En la pestaña **History** de `vehicle_telemetry` vemos cada operación (CREATE,
 
 Para ver la historia desde la interfaz hay que elegir un compute; usamos el **Serverless Starter Warehouse**.
 
-![Pestaña History de vehicle_telemetry](09-history-tab.png)
+![alt text](09-history-tab.png)
 
 # Exercise 4: Query Data Lineage Programmatically
 
@@ -191,11 +185,11 @@ GROUP BY source_table_full_name
 ORDER BY event_count DESC;
 ```
 
-> ℹ️ Las tablas de sistema se rellenan con algo de retraso; si sale vacío, hay que esperar unos minutos y repetir.
+Las tablas de sistema se rellenan con algo de retraso; si sale vacío, hay que esperar unos minutos y repetir.
 
-> ⚠️ **Permisos de las tablas de sistema:** al ejecutarlo nos da `INSUFFICIENT_PERMISSIONS: User does not have USE SCHEMA on Schema 'system.access'`. Las tablas `system.access.*` solo se pueden consultar si el **administrador del metastore** (la cuenta de Databricks de Tajamar) concede `USE SCHEMA` y `SELECT` sobre `system.access`; un usuario normal no puede dárselos a sí mismo. Para que el notebook no se pare, ejecutamos estas consultas dentro de un `try/except` que muestra el error. La historia de la tabla sí la vemos con `DESCRIBE HISTORY`, que no depende de las tablas de sistema.
+Problema: al ejecutarlo me da `INSUFFICIENT_PERMISSIONS: User does not have USE SCHEMA on Schema 'system.access'`. Para leer las tablas `system.access.*` hace falta que el administrador del metastore de Tajamar te dé `USE SCHEMA` y `SELECT`, y eso no lo podemos hacer nosotros. Para que el notebook no se pare he metido estas consultas en un `try/except` que enseña el error. El historial de la tabla sí lo podemos ver con `DESCRIBE HISTORY`, porque no usa las tablas de sistema.
 
-![Consulta de linaje: sin permisos sobre system.access](06-lineage-sistema.png)
+![alt text](06-lineage-sistema.png)
 
 ## Task 4.2: View the history of vehicle_telemetry
 
@@ -204,9 +198,9 @@ ORDER BY event_count DESC;
 DESCRIBE HISTORY automotive_catalog_carlos.governance_lab.vehicle_telemetry;
 ```
 
-Localizamos la versión con la operación `DELETE` y las de `VACUUM START` / `VACUUM END`. También aparece un `OPTIMIZE` con `auto: true` (versión 4): es la compactación automática que Databricks hace después del `DELETE`, no la lanzamos nosotros.
+Localizamos la versión con la operación `DELETE` y las de `VACUUM START` / `VACUUM END`. También sale un `OPTIMIZE` con `auto: true` en la versión 4, que es la compactación que hace Databricks por su cuenta después del `DELETE`.
 
-![DESCRIBE HISTORY](05-history.png)
+![alt text](05-history.png)
 
 # Exercise 5: Audit Logging
 
@@ -225,7 +219,7 @@ WHERE request_params.full_name_arg = 'automotive_catalog_carlos.governance_lab.c
 ORDER BY event_time DESC;
 ```
 
-![Consultas de auditoría: sin permisos sobre system.access](07-auditoria.png)
+![alt text](07-auditoria.png)
 
 ## Task 5.2: Detect permission changes across your catalog
 
@@ -260,7 +254,6 @@ WHERE service_name = 'unityCatalog'
 GROUP BY user_identity.email
 ORDER BY total_events DESC;
 ```
-
 
 # Clean up (optional)
 

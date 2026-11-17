@@ -1,17 +1,12 @@
 # Lab 06: Design and implement data modeling with Azure Databricks
 
-En este laboratorio somos data engineers de **Northbank Financial**, un banco de Reino Unido. Diseñamos el modelo de datos del lakehouse con estos requisitos:
+Este lab va del modelo de datos de Northbank Financial, un banco de Reino Unido. Para los informes regulatorios hay que saber cómo era el cliente cuando hizo cada transacción, y por eso la dimensión cliente es una SCD Tipo 2. La tabla de transacciones lleva liquid clustering para filtrar rápido por cliente y fecha, activamos Change Data Feed para tener un registro de los cambios y al final usamos time travel y `RESTORE` para recuperar datos que se han modificado por error.
 
-- **Dimensión cliente con historia (SCD Tipo 2)**: los informes regulatorios tienen que mostrar el perfil del cliente *en el momento de la transacción*, no solo el actual.
-- **Tabla de hechos de transacciones** organizada para filtrar rápido por cliente y fecha → **liquid clustering**.
-- **Auditoría** de cualquier cambio en las transacciones → **Change Data Feed**.
-- **Recuperar datos** modificados por error sin restaurar backups → **time travel** y `RESTORE`.
-
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `banking_lab_carlos` en lugar de `banking_lab` para no chocar con otros usuarios.
+El catálogo es `banking_lab_carlos` (con mi nombre al final, por lo del metastore compartido de Tajamar).
 
 # Import the lab notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/06-design-implement-data-modeling-unity-catalog.ipynb`
 
@@ -48,7 +43,7 @@ CREATE SCHEMA IF NOT EXISTS banking_lab_carlos.silver
 
 En una SCD Tipo 2 no se sobrescriben los cambios: se cierra la versión antigua y se inserta una nueva. Por eso necesitamos:
 
-- `customer_sk`: **clave subrogada** autoincremental, única por versión (`GENERATED ALWAYS AS IDENTITY`).
+- `customer_sk`: clave subrogada autoincremental, única por versión (`GENERATED ALWAYS AS IDENTITY`).
 - `customer_id`: clave de negocio (se repite en cada versión del mismo cliente).
 - `valid_from` / `valid_to` / `is_current`: el periodo en que la versión estuvo vigente.
 
@@ -99,13 +94,13 @@ TBLPROPERTIES (
 
 # Explore managed vs. external tables in Catalog Explorer
 
-Con las tablas ya creadas, vamos a **Catalog > banking_lab_carlos > silver > dim_customer > Details** y miramos el **Storage location**: lo gestiona Unity Catalog porque no indicamos ningún `LOCATION`, así que es una **tabla managed**. Repetimos con `fact_transactions` y vemos que aparece la información de **Clustering**.
+Con las tablas ya creadas, vamos a **Catalog > banking_lab_carlos > silver > dim_customer > Details** y miramos el **Storage location**: lo gestiona Unity Catalog porque no indicamos ningún `LOCATION`, así que es una tabla managed. Repetimos con `fact_transactions` y vemos que aparece la información de **Clustering**.
 
-Lo mismo que muestra la pestaña **Details** lo comprobamos con la CLI (`databricks tables get`):
+Esto mismo también lo podemos sacar con la CLI de Databricks (`databricks tables get`):
 
-![dim_customer: MANAGED, ubicación gestionada por UC y clustering por customer_id](00a-details-dim.png)
->
-![fact_transactions: MANAGED y clustering por customer_id y transaction_date](00b-details-fact.png)
+![alt text](00a-details-dim.png)
+
+![alt text](00b-details-fact.png)
 
 | | Managed table | External table |
 |---|---|---|
@@ -132,7 +127,7 @@ FROM banking_lab_carlos.silver.dim_customer
 ORDER BY customer_sk;
 ```
 
-![Carga inicial de 8 clientes](01-iniciales.png)
+![alt text](01-iniciales.png)
 
 ## Task 2.2: Load staging data with customer changes
 
@@ -145,7 +140,7 @@ Ejecutamos la celda que crea la vista temporal `staging_customers` con los cambi
 | C-1006 Liam Murray | Solo cambia el email |
 | C-1009 Priya Singh | Cliente nuevo (Cardiff, Retail) |
 
-## Task 2.3: Apply SCD Type 2: Step 1 — Close changed records
+## Task 2.3: Apply SCD Type 2: Step 1, Close changed records
 
 Primer paso: con un `MERGE` cerramos la versión actual de los clientes que han cambiado algún atributo. Solo tocamos `valid_to` e `is_current`, el resto de la fila se queda como estaba:
 
@@ -167,9 +162,9 @@ WHEN MATCHED AND (
 
 Se actualizan 3 filas (C-1001, C-1003 y C-1006).
 
-## Task 2.3: Apply SCD Type 2: Step 2 — Insert new versions and new customers
+## Task 2.3: Apply SCD Type 2: Step 2, Insert new versions and new customers
 
-Segundo paso: insertamos una fila nueva para todo cliente del staging que **ya no tenga** una versión actual. Esto cubre a la vez los 3 clientes que acabamos de cerrar y al cliente nuevo C-1009:
+Segundo paso: insertamos una fila nueva para todo cliente del staging que ya no tenga una versión actual. Esto cubre a la vez los 3 clientes que acabamos de cerrar y al cliente nuevo C-1009:
 
 ```sql
 %sql
@@ -208,9 +203,9 @@ ORDER BY valid_from ASC;
 
 Salen dos versiones de Emma: London/Retail (cerrada) y Oxford/Premium (actual).
 
-![Staging, MERGE e INSERT del SCD Tipo 2](02-scd2-merge.png)
+![alt text](02-scd2-merge.png)
 
-![Las dos versiones de C-1001](03-historia-c1001.png)
+![alt text](03-historia-c1001.png)
 
 ## Task 2.5: Point-in-time customer lookup
 
@@ -227,7 +222,7 @@ ORDER BY customer_id;
 
 Salen los 8 clientes originales tal como estaban (Emma en London, Sophia en Edinburgh y sin C-1009).
 
-![Perfil de los clientes a 2020-06-15](04-point-in-time.png)
+![alt text](04-point-in-time.png)
 
 # Exercise 3: Change Data Feed & FCA Audit Trail
 
@@ -258,7 +253,7 @@ ORDER BY _commit_timestamp, transaction_id;
 
 Vemos las 10 filas `insert` y, para cada `UPDATE`, dos filas: `update_preimage` (antes) y `update_postimage` (después).
 
-![Change Data Feed completo](05-cdf.png)
+![alt text](05-cdf.png)
 
 ## Task 3.4: Isolate corrected records for FCA reporting
 
@@ -277,7 +272,7 @@ ORDER BY _commit_timestamp;
 
 Resultado: TXN-003 con 275.50 y TXN-007 con 1450.00.
 
-![Solo update_postimage](06-postimage.png)
+![alt text](06-postimage.png)
 
 # Exercise 4: Delta Lake Time Travel
 
@@ -290,7 +285,7 @@ DESCRIBE HISTORY banking_lab_carlos.silver.fact_transactions;
 
 Versión 0 = CREATE TABLE, versión 1 = INSERT, versiones 2 y 3 = los dos UPDATE y versión 4 = un `OPTIMIZE` automático que lanza Databricks (no lo hacemos nosotros).
 
-![DESCRIBE HISTORY de fact_transactions](07-history.png)
+![alt text](07-history.png)
 
 ## Task 4.2: Query original transaction amounts before corrections
 
@@ -322,9 +317,9 @@ WHERE transaction_id IN ('TXN-003', 'TXN-007');
 -- TXN-003 = 250.00 'Grocery store', TXN-007 = 1500.00 'Business expense'
 ```
 
-![VERSION AS OF 1](08-version-as-of.png)
+![alt text](08-version-as-of.png)
 
-![RESTORE y comprobación](09-restore.png)
+![alt text](09-restore.png)
 
 El `RESTORE` no borra el historial: se añade como una versión nueva (la 5), así que también queda registrado.
 

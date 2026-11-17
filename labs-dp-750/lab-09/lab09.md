@@ -1,16 +1,14 @@
 # Lab 09: Implement and Manage Data Quality Constraints in Unity Catalog
 
-En este laboratorio somos data engineers de **ClearCover Insurance**, una aseguradora. Cada día llegan siniestros (*claims*) de las oficinas y de los brokers, y los datos vienen sucios: faltan identificadores, hay importes como texto o negativos, fechas mal escritas y, de vez en cuando, columnas nuevas que nadie avisó.
+En este lab estamos en ClearCover Insurance, una aseguradora a la que le llegan siniestros (claims) de varias oficinas con bastantes errores: faltan identificadores, hay importes en texto o negativos, fechas mal puestas y a veces columnas nuevas sin avisar. Montamos un Lakeflow Spark Declarative Pipeline con reglas de calidad (expectations) para que esos registros no lleguen a los informes.
 
-Construimos un **Lakeflow Spark Declarative Pipeline** que aplica reglas de calidad (*expectations*) en cada capa, para que los registros malos no lleguen a los informes.
+El fichero del pipeline terminado lo tengo en [09-implement-manage-data-quality-constraints.py](09-implement-manage-data-quality-constraints.py).
 
-El fichero del pipeline ya resuelto está en [09-implement-manage-data-quality-constraints.py](09-implement-manage-data-quality-constraints.py).
-
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `insurance_lab_carlos` en lugar de `insurance_lab` para no chocar con otros usuarios.
+El catálogo es `insurance_lab_carlos`, con mi nombre por el metastore compartido.
 
 # Import the setup notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/09-implement-manage-data-quality-constraints-unity-catalog.ipynb`
 
@@ -18,16 +16,9 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Exercise 1: Set up the ClearCover Insurance Data Platform
 
-Ejecutamos todas las celdas del notebook de arriba abajo. Crean:
+Ejecutamos todas las celdas del notebook de arriba abajo. Nos crea el catálogo `insurance_lab_carlos` con los esquemas `bronze`, `silver` y `gold`, el volumen `bronze.raw_files` con el fichero `insurance_claims_raw.csv` y la tabla `bronze.claims_raw` con los 20 siniestros en bruto:
 
-| Objeto | Para qué |
-|---|---|
-| Catálogo `insurance_lab_carlos` | Espacio de nombres de la plataforma |
-| Esquemas `bronze`, `silver` y `gold` | Capas medallion |
-| Volumen `bronze.raw_files` | Zona de aterrizaje con `insurance_claims_raw.csv` |
-| Tabla `bronze.claims_raw` | 20 siniestros en bruto |
-
-![Catálogo, esquemas, volumen y tabla claims_raw](01-setup.png)
+![alt text](01-setup.png)
 
 # Exercise 2: Explore Data Quality Issues
 
@@ -49,7 +40,7 @@ Localizamos al menos un ejemplo de cada problema:
 | Importe negativo | `CLM-009` (-500.00) y `CLM-014` (-900.00) |
 | Estado no válido | `CLM-009` → `INVALID_STATUS` |
 
-![claims_raw con los registros problemáticos](02-claims-raw.png)
+![alt text](02-claims-raw.png)
 
 ## Task 2.2: Inspect the schema
 
@@ -59,7 +50,7 @@ DESCRIBE TABLE insurance_lab_carlos.bronze.claims_raw;
 
 `claim_date` y `claim_amount` son `STRING` a propósito: en bronze guardamos los datos tal cual llegan y la conversión de tipos la hace el pipeline al pasar a silver.
 
-![DESCRIBE de claims_raw](03-describe.png)
+![alt text](03-describe.png)
 
 # Exercise 3: Nullability and Status Validation
 
@@ -88,7 +79,7 @@ databricks pipelines create -p dp750 --json '{
 }'
 ```
 
-![Configuración de la pipeline](04-pipeline-config.png)
+![alt text](04-pipeline-config.png)
 
 ## Task 3.1: Add nullability and status expectations
 
@@ -118,7 +109,7 @@ def claims_validated():
 
 Convertimos `claim_date` a `DATE` y `claim_amount` a `DECIMAL(12,2)`. Si un valor no se puede convertir queda a `NULL`, y eso es lo que usamos después para descartarlo.
 
-> ⚠️ El enunciado dice `col().cast()`, pero en Serverless está activo el **modo ANSI** y `cast` lanza un error si el valor no es válido (por ejemplo `'not-a-date'`) en vez de devolver `NULL`. Por eso usamos `try_cast`, que siempre devuelve `NULL` cuando falla (es lo que hace también la solución oficial).
+El enunciado dice `col().cast()`, pero en Serverless está activo el modo ANSI y `cast` lanza un error si el valor no es válido (por ejemplo `'not-a-date'`) en vez de devolver `NULL`. Por eso usamos `try_cast`, que siempre devuelve `NULL` cuando falla (es lo que hace también la solución oficial).
 
 ```python
 def claims_validated():
@@ -172,9 +163,9 @@ def claims_rescued():
     )
 ```
 
-> ⚠️ En el fichero de partida, la tabla `gold.claims_summary` tiene el decorador `@dp.table(name='gold.claims_summary')` **repetido dos veces**. Hay que borrar uno; si no, el pipeline da error al definir la misma tabla dos veces.
+En el fichero de partida, la tabla `gold.claims_summary` tiene el decorador `@dp.table(name='gold.claims_summary')` repetido dos veces. Hay que borrar uno; si no, el pipeline da error al definir la misma tabla dos veces.
 
-![Fichero de la pipeline completo](05-pipeline-file.png)
+![alt text](05-pipeline-file.png)
 
 # Exercise 6: Run and Monitor the Pipeline
 
@@ -182,7 +173,7 @@ def claims_rescued():
 
 Guardamos el fichero y pulsamos **Start**. En el grafo aparecen los tres datasets: `silver.claims_validated`, `silver.claims_rescued` y `gold.claims_summary`.
 
-![Grafo de la pipeline: claims_rescued (20), claims_validated (13, con 7 descartados) y claims_summary (9)](09-pipeline-graph.png)
+![alt text](09-pipeline-graph.png)
 
 ## Task 6.3: Monitor data quality metrics
 
@@ -193,16 +184,16 @@ Hacemos clic en el nodo `claims_validated` y abrimos la pestaña **Data quality*
 | `valid_claim_id` | drop | 1 (la fila sin claim_id) |
 | `valid_customer_id` | drop | 1 (`CLM-019`) |
 | `valid_status` | warn | 1 (`CLM-009`, INVALID_STATUS) |
-| `valid_coverage` | fail | 0 → el pipeline **no falla** (todos los `coverage_amount` son > 0) |
+| `valid_coverage` | fail | 0 → el pipeline no falla (todos los `coverage_amount` son > 0) |
 | `valid_claim_date` | drop | 1 (`CLM-007`) |
 | `valid_claim_amount` | drop | 2 (`CLM-005` y `CLM-008`) |
 | `non_negative_amount` | drop | 4 (`CLM-009` y `CLM-014`, negativos, y `CLM-005` y `CLM-008`) |
 
-`non_negative_amount` cuenta 4 fallos y no 2: en `CLM-005` y `CLM-008` el importe es `NULL` tras el `try_cast`, y `NULL >= 0` no es verdadero, así que también la incumplen. Como cada fila se descarta una sola vez aunque falle varias reglas, en total se descartan 7 de las 20 filas y en silver quedan **13 siniestros válidos**. `CLM-009` genera el aviso de estado, pero además se descarta por tener importe negativo.
+Al principio pensaba que `non_negative_amount` iba a fallar solo en 2 filas, pero salen 4. Es porque en `CLM-005` y `CLM-008` el importe queda a `NULL` después del `try_cast`, y `NULL >= 0` no da verdadero, así que también cuentan como fallo. Una fila que incumple varias reglas solo se descarta una vez, así que al final se quitan 7 de las 20 y en silver quedan 13. `CLM-009` da el aviso de estado, pero de todas formas se descarta por el importe negativo.
 
 Las mismas métricas que muestra la pestaña **Data quality** las consultamos con `event_log()`:
 
-![Métricas de cada expectation desde el event log](06-data-quality.png)
+![alt text](06-data-quality.png)
 
 ## Task 6.4: Query the output tables
 
@@ -228,9 +219,9 @@ FROM insurance_lab_carlos.silver.claims_rescued
 WHERE _rescued_data IS NOT NULL;
 ```
 
-![claims_validated y resumen gold](07-resultados.png)
+![alt text](07-resultados.png)
 
-![claims_rescued: sin datos rescatados](08-rescued.png)
+![alt text](08-rescued.png)
 
 # Clean Up (Optional)
 

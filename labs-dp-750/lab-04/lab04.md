@@ -1,14 +1,10 @@
 # Lab 04: Secure Unity Catalog Objects
 
-En este laboratorio somos data engineers de **NorthMart Retail**, una cadena de supermercados con cuatro regiones (North, South, East y West). Resolvemos tres problemas de seguridad que plantea el equipo:
-
-- Cada analista regional solo debe ver los clientes de su región → **row filter**.
-- El email de los clientes es un dato personal (PII) y hay que ocultarlo → **column mask**.
-- La API key de la plataforma de fidelización no puede estar escrita en el código → **Azure Key Vault + secret scope**.
+En este laboratorio trabajamos para NorthMart Retail, una cadena de supermercados con cuatro regiones (North, South, East y West), y tenemos que resolver tres temas de seguridad. Cada analista solo puede ver los clientes de su región, y eso lo hacemos con un row filter. El email de los clientes es un dato personal, así que lo ocultamos con un column mask. Y la API key de la plataforma de fidelización no puede ir escrita en el código, por lo que la guardamos en un Azure Key Vault y la leemos con un secret scope.
 
 # Import the lab notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/04-secure-unity-catalog-objects.ipynb`
 
@@ -16,7 +12,7 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Preparación previa
 
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el mismo metastore de Unity Catalog y los nombres de catálogo no se pueden repetir, así que usamos `retail_catalog_carlos` en lugar de `retail_catalog_carlos`.
+El catálogo lo he llamado `retail_catalog_carlos` en vez de `retail_catalog`, porque en Tajamar compartimos metastore y los nombres de catálogo no se pueden repetir entre compañeros.
 
 ## Create a Databricks group
 
@@ -26,7 +22,7 @@ En lugar de crearlo desde **Settings > Identity and access > Groups**, lo creamo
 databricks groups create -p dp750 --json '{"displayName":"retail-analysts","members":[{"value":"<id-de-nuestro-usuario>"}]}'
 ```
 
-![Grupo retail-analysts con nuestro usuario](01-grupo.png)
+![alt text](01-grupo.png)
 
 ## Create an Azure Key Vault and a Databricks secret scope
 
@@ -41,11 +37,11 @@ Hacemos todo en **Azure Cloud Shell (Bash)** con el script [setup-keyvault.sh](s
 az provider register --namespace Microsoft.KeyVault --wait && bash setup-keyvault.sh
 ```
 
-> ⚠️ La primera vez falló con `MissingSubscriptionRegistration`: la suscripción de Azure for Students no tenía registrado el proveedor `Microsoft.KeyVault`. Por eso va el `az provider register` delante.
+La primera vez falló con `MissingSubscriptionRegistration`: la suscripción de Azure for Students no tenía registrado el proveedor `Microsoft.KeyVault`. Por eso va el `az provider register` delante.
 
 Comprobamos desde la CLI de Databricks que el scope apunta al Key Vault y que ve el secreto:
 
-![Scope retail-kv-scope y secreto loyalty-api-key](02-keyvault-scope.png)
+![alt text](02-keyvault-scope.png)
 
 # Exercise 1: Access Control
 
@@ -108,15 +104,15 @@ SHOW GRANTS ON TABLE retail_catalog_carlos.security_lab.customers;
 
 Debe aparecer `retail-analysts` con el privilegio `SELECT`.
 
-![GRANT y SHOW GRANTS](03-grants.png)
+![alt text](03-grants.png)
 
 # Exercise 2: Row Filtering
 
 ## Task 2.1: Create a row filter function
 
-La función devuelve `TRUE` si la fila es de la región North **o** si quien consulta es nuestro usuario. Así simulamos un analista que solo ve su región, mientras que nosotros lo vemos todo.
+La función devuelve `TRUE` si la fila es de la región North o si quien consulta es nuestro usuario. Así simulamos un analista que solo ve su región, mientras que nosotros lo vemos todo.
 
-> ⚠️ El email tiene que ser el del usuario con el que entramos en Databricks (lo vemos con `SELECT current_user()`).
+El email tiene que ser el del usuario con el que entramos en Databricks (lo vemos con `SELECT current_user()`).
 
 ```sql
 %sql
@@ -141,13 +137,13 @@ SELECT current_user();
 SELECT * FROM retail_catalog_carlos.security_lab.customers;
 ```
 
-Como somos el usuario privilegiado vemos las **6 filas**:
+Como somos el usuario privilegiado vemos las 6 filas:
 
-![Row filter con nuestro usuario: 6 filas](04-filtro-propio.png)
+![alt text](04-filtro-propio.png)
 
-Para comprobar que el filtro funciona, cambiamos el email de la función por uno inventado, la volvemos a crear y repetimos la consulta. Ahora solo salen las **2 filas de North** (Alice y Carol):
+Para comprobar que el filtro funciona, cambiamos el email de la función por uno inventado, la volvemos a crear y repetimos la consulta. Ahora solo salen las 2 filas de North (Alice y Carol):
 
-![Row filter simulando otro usuario: 2 filas de North](05-filtro-otro-usuario.png)
+![alt text](05-filtro-otro-usuario.png)
 
 ## Task 2.4: Remove the row filter
 
@@ -193,7 +189,7 @@ FROM retail_catalog_carlos.security_lab.customers;
 
 Nosotros vemos los emails reales. Igual que antes, si cambiamos el email de la función por otro, veremos `***@***.com` en toda la columna:
 
-![Column mask simulando otro usuario](06-mascara.png)
+![alt text](06-mascara.png)
 
 ## Task 3.4: Remove the column mask
 
@@ -209,7 +205,7 @@ FROM retail_catalog_carlos.security_lab.customers;
 
 ## Task 4.1: List available secrets in the scope
 
-`dbutils.secrets.list` solo devuelve los **nombres** de los secretos, nunca su valor:
+`dbutils.secrets.list` solo devuelve los nombres de los secretos, nunca su valor:
 
 ```python
 secrets = dbutils.secrets.list("retail-kv-scope")
@@ -217,7 +213,7 @@ for s in secrets:
     print(s.key)
 ```
 
-![Secretos del scope](07-secret-list.png)
+![alt text](07-secret-list.png)
 
 ## Task 4.2: Retrieve the API key securely in Python
 
@@ -235,7 +231,7 @@ connection_string = f"https://loyalty.northmart.com/api?key={api_key}"
 print(connection_string)  # la parte de la key sale como [REDACTED]
 ```
 
-![Secreto redactado en Python](08-redacted.png)
+![alt text](08-redacted.png)
 
 ## Task 4.4: Retrieve the secret using SQL
 
@@ -246,7 +242,7 @@ SELECT secret('retail-kv-scope', 'loyalty-api-key') AS loyalty_api_key;
 
 En SQL el resultado también sale oculto.
 
-![Secreto redactado en SQL](09-secret-sql.png)
+![alt text](09-secret-sql.png)
 
 # Cleanup
 

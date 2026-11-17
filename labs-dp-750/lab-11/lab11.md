@@ -1,26 +1,20 @@
 # Lab 11: Implement Lakeflow Jobs with Azure Databricks
 
-En este laboratorio somos data engineers de **TelConnect**, una operadora de telecomunicaciones. Cada llamada, SMS o sesión de datos genera un **CDR** (*Call Detail Record*). Automatizamos el pipeline que procesa esos CDR con **Lakeflow Jobs**:
+El último lab es de TelConnect, una operadora en la que cada llamada, SMS o sesión de datos genera un CDR (Call Detail Record). Cogemos el notebook que procesa esos CDR y lo automatizamos con un Lakeflow Job: le pasamos la fecha como parámetro, añadimos una tarea SQL detrás, probamos un trigger por llegada de ficheros, lo cambiamos por uno programado para cada noche y le ponemos avisos, reintentos y timeout.
 
-- Ejecutamos un notebook medallion (Bronze → Silver → Gold) parametrizado.
-- Lo convertimos en un job con un parámetro dinámico `processing_date`.
-- Añadimos una segunda tarea SQL dependiente.
-- Probamos un trigger por **llegada de ficheros** y lo cambiamos por un **cron nocturno**.
-- Configuramos **notificaciones**, **reintentos** y **timeout**.
+El catálogo es `telconnect_lab_carlos`, como siempre con mi nombre al final.
 
-> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `telconnect_lab_carlos` en lugar de `telconnect_lab` para no chocar con otros usuarios.
-
-> ℹ️ **Cómo lo hemos hecho:** el job, la consulta guardada, los triggers, las notificaciones y los reintentos los configuramos con la CLI de Databricks (`databricks jobs create/update`, `databricks queries create`). Son los mismos ajustes que se hacen en **Jobs & Pipelines**, y las capturas muestran la configuración real que quedó en el job.
+El job, la consulta guardada, los triggers, los avisos y los reintentos los he configurado con la CLI de Databricks (`databricks jobs create/update` y `databricks queries create`). Son los mismos ajustes que en **Jobs & Pipelines**, y en las capturas se ve cómo quedó el job.
 
 # Part 1: Run the pipeline notebook
 
 ## Import the notebook
 
-**Workspace > ⋮ > Import > URL**:
+Importamos el notebook en nuestra carpeta de labs desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/11-implement-lakeflow-jobs.ipynb`
 
-Abrimos el notebook y seleccionamos **Serverless**. En este lab todas las celdas vienen hechas: las ejecutamos en orden y entendemos qué hace cada una, porque es lo que luego orquestamos.
+Abrimos el notebook y seleccionamos **Serverless**. En este lab las celdas ya vienen hechas, así que las vamos ejecutando en orden y viendo qué hace cada una, porque es lo que luego vamos a meter en el job.
 
 ## Exercise 1: Set Up the TelConnect Unity Catalog Structure
 
@@ -44,9 +38,9 @@ Se crea el volumen `bronze.raw_uploads`, se descarga en él `telecom_cdrs.csv` d
 raw_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.bronze.cdr_bronze")
 ```
 
-![Widget processing_date y catálogo](01-widget-catalogo.png)
+![alt text](01-widget-catalogo.png)
 
-![Volumen, descarga del CSV y tabla bronze (30 CDR)](02-bronze.png)
+![alt text](02-bronze.png)
 
 ## Exercise 3: Clean and Validate CDR Data (Silver Layer)
 
@@ -73,7 +67,7 @@ silver_df = (
 silver_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.silver.cdr_silver")
 ```
 
-![Silver: 30 → 29 CDR](03-silver.png)
+![alt text](03-silver.png)
 
 ## Exercise 4: Aggregate Network Metrics (Gold Layer)
 
@@ -98,7 +92,7 @@ gold_df = (
 gold_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.gold.network_summary")
 ```
 
-![Tabla gold network_summary](04-gold.png)
+![alt text](04-gold.png)
 
 ## Exercise 5: Make the Notebook Job-Ready
 
@@ -114,7 +108,7 @@ result = json.dumps({"status": "success", "processing_date": processing_date, "g
 dbutils.notebook.exit(result)
 ```
 
-![notebook.exit con el JSON de estado](05-job-exit.png)
+![alt text](05-job-exit.png)
 
 # Part 2: Orchestrate with Lakeflow Jobs
 
@@ -137,7 +131,7 @@ Pulsamos **Run now** y comprobamos en **Runs** que termina bien.
 
 La configuración completa del job (con lo que añadimos en los ejercicios siguientes) queda así:
 
-![Definición del job TelConnect CDR Pipeline](06-job-definicion.png)
+![alt text](06-job-definicion.png)
 
 ## Exercise 2: Add a downstream notification task
 
@@ -154,9 +148,9 @@ La guardamos con el nombre `summarize_gold_query`.
 Volvemos al job y con **+ Add task** debajo de `process_cdrs` creamos:
 
 - Nombre: `summarize_gold`
-- Tipo: **SQL query** → `summarize_gold_query`
+- Tipo: **SQL query**, con la consulta `summarize_gold_query`
 - SQL warehouse: el Serverless
-- Depends on: `process_cdrs`, con **Run if dependencies = All succeeded**
+- Depends on: `process_cdrs`, con Run if dependencies = All succeeded
 
 ```
 process_cdrs → summarize_gold
@@ -172,9 +166,9 @@ En **Schedules & Triggers > Add trigger**:
 - **Storage location**: `/Volumes/telconnect_lab_carlos/bronze/raw_uploads/`
 - **Advanced > Wait after last change**: `60` segundos (si llegan varios ficheros seguidos, se agrupan en una sola ejecución)
 
-Así el job se lanza solo cada vez que llega un CDR nuevo al volumen, sin tener que estar comprobando cada X tiempo.
+Con esto el job se lanza solo cuando llega un CDR nuevo al volumen, en vez de ejecutarse cada X tiempo a ver si hay algo.
 
-![Trigger File arrival configurado](07-file-arrival.png)
+![alt text](07-file-arrival.png)
 
 ## Exercise 4: Replace the file arrival trigger with a nightly schedule
 
@@ -188,7 +182,7 @@ Operaciones quiere la tabla gold actualizada cada noche a las 02:00 (hora de Ám
 
 El cron de Databricks (formato Quartz) tiene 6 campos: `segundo minuto hora día-del-mes mes día-de-la-semana`. `0 0 2 * * ?` significa "a las 02:00:00 todos los días"; el `?` indica que el día de la semana no importa.
 
-![Solo queda el schedule de las 02:00 Europe/Amsterdam](08-schedule.png)
+![alt text](08-schedule.png)
 
 ## Exercise 5: Configure failure notifications
 
@@ -202,7 +196,7 @@ El cron de Databricks (formato Quartz) tiene 6 campos: `segundo minuto hora día
 
 ### Task-level
 
-En la tarea `process_cdrs`, **Notifications > Add**: mismo email, evento **Failure** y marcamos **Mute notifications until the last retry**, para que solo avise si fallan todos los reintentos.
+En la tarea `process_cdrs`, **Notifications > Add**: mismo email, evento **Failure** y marcamos Mute notifications until the last retry, para que solo avise si fallan todos los reintentos.
 
 Se ven en la definición del job del Exercise 1: `on_failure` y `on_duration_warning_threshold_exceeded` a nivel de job, y `on_failure` con `alert_on_last_attempt: true` en `process_cdrs`.
 
@@ -211,7 +205,7 @@ Se ven en la definición del job del Exercise 1: `on_failure` y `on_duration_war
 En la tarea `process_cdrs`:
 
 - **Retries**: 2 reintentos, cada 60 segundos (para errores puntuales de red o del almacenamiento).
-- **Metric thresholds > Run duration**: Warning a los **20 minutos** y Timeout a los **30 minutos**.
+- **Metric thresholds > Run duration**: Warning a los 20 minutos y Timeout a los 30 minutos.
 
 El timeout hace que una tarea colgada falle de forma limpia y entren los reintentos, en vez de quedarse ejecutando indefinidamente.
 
@@ -221,13 +215,13 @@ También en la definición del job: `retries: 2 x 60s`, `timeout: 30 min` y avis
 
 **Run now** y en la pestaña **Runs** abrimos la ejecución:
 
-- Las dos tareas se ejecutan en orden: `process_cdrs` → `summarize_gold`.
+- Las dos tareas van en orden, primero `process_cdrs` y después `summarize_gold`.
 - En `process_cdrs` vemos la salida de cada celda, el valor de `processing_date` que ha recibido y el task value `gold_row_count`.
 - El estado final es **Succeeded**.
 
-![DAG de la ejecución: process_cdrs → summarize_gold](10-job-dag.png)
+![alt text](10-job-dag.png)
 
-![Resultado de la ejecución, valor de processing_date y salida de summarize_gold](09-ejecucion.png)
+![alt text](09-ejecucion.png)
 
 El parámetro `{{job.trigger.time.iso_date}}` se resolvió como `2026-11-17` (el día en que lanzamos el job), y `summarize_gold` devolvió la tabla gold ordenada por `drop_rate_pct`: Groningen 4G es la que más llamadas cortadas tiene (50 %).
 
