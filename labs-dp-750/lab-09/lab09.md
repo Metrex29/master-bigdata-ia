@@ -6,6 +6,8 @@ Construimos un **Lakeflow Spark Declarative Pipeline** que aplica reglas de cali
 
 El fichero del pipeline ya resuelto está en [09-implement-manage-data-quality-constraints.py](09-implement-manage-data-quality-constraints.py).
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `insurance_lab_carlos` en lugar de `insurance_lab` para no chocar con otros usuarios.
+
 # Import the setup notebook
 
 **Workspace > ⋮ > Import > URL**:
@@ -20,12 +22,12 @@ Ejecutamos todas las celdas del notebook de arriba abajo. Crean:
 
 | Objeto | Para qué |
 |---|---|
-| Catálogo `insurance_lab` | Espacio de nombres de la plataforma |
+| Catálogo `insurance_lab_carlos` | Espacio de nombres de la plataforma |
 | Esquemas `bronze`, `silver` y `gold` | Capas medallion |
 | Volumen `bronze.raw_files` | Zona de aterrizaje con `insurance_claims_raw.csv` |
 | Tabla `bronze.claims_raw` | 20 siniestros en bruto |
 
-> 📸 *Captura: objetos de insurance_lab en Catalog Explorer*
+![Catálogo, esquemas, volumen y tabla claims_raw](01-setup.png)
 
 # Exercise 2: Explore Data Quality Issues
 
@@ -33,7 +35,7 @@ Ejecutamos todas las celdas del notebook de arriba abajo. Crean:
 
 ```sql
 SELECT *
-FROM insurance_lab.bronze.claims_raw
+FROM insurance_lab_carlos.bronze.claims_raw
 ORDER BY claim_id NULLS LAST;
 ```
 
@@ -47,17 +49,17 @@ Localizamos al menos un ejemplo de cada problema:
 | Importe negativo | `CLM-009` (-500.00) y `CLM-014` (-900.00) |
 | Estado no válido | `CLM-009` → `INVALID_STATUS` |
 
-> 📸 *Captura: claims_raw con los registros problemáticos*
+![claims_raw con los registros problemáticos](02-claims-raw.png)
 
 ## Task 2.2: Inspect the schema
 
 ```sql
-DESCRIBE TABLE insurance_lab.bronze.claims_raw;
+DESCRIBE TABLE insurance_lab_carlos.bronze.claims_raw;
 ```
 
 `claim_date` y `claim_amount` son `STRING` a propósito: en bronze guardamos los datos tal cual llegan y la conversión de tipos la hace el pipeline al pasar a silver.
 
-> 📸 *Captura: DESCRIBE con claim_date y claim_amount como string*
+![DESCRIBE de claims_raw](03-describe.png)
 
 # Exercise 3: Nullability and Status Validation
 
@@ -67,18 +69,26 @@ Importamos el fichero de partida desde **Workspace > ⋮ > Import > URL**:
 
 `https://raw.githubusercontent.com/MicrosoftLearning/DP-750T00-Implement-Data-Engineering-Solutions-using-Azure-Databricks/refs/heads/main/Allfiles/09-implement-manage-data-quality-constraints.py`
 
-Después vamos a **Jobs & Pipelines > Create ETL pipeline** (Python) y en el engranaje ⚙️ configuramos:
+Creamos la pipeline con la CLI de Databricks, con la misma configuración que pide el enunciado:
 
 | Ajuste | Valor |
 |---|---|
 | Pipeline name | `ClearCover Claims Quality Pipeline` |
-| Pipeline mode | Triggered |
-| Target catalog / schema | `insurance_lab` / `silver` |
+| Pipeline mode | Triggered (`continuous: false`) |
+| Target catalog / schema | `insurance_lab_carlos` / `silver` |
 | Compute | Serverless |
+| Source code | `09-implement-manage-data-quality-constraints.py` |
 
-En el panel izquierdo del editor, **⋮ > Import** y seleccionamos el `.py` que acabamos de importar.
+```bash
+databricks pipelines create -p dp750 --json '{
+  "name": "ClearCover Claims Quality Pipeline",
+  "serverless": true, "continuous": false,
+  "catalog": "insurance_lab_carlos", "schema": "silver",
+  "libraries": [{"file": {"path": "/Users/<usuario>/labs/09-implement-manage-data-quality-constraints.py"}}]
+}'
+```
 
-> 📸 *Captura: configuración del pipeline*
+![Configuración de la pipeline](04-pipeline-config.png)
 
 ## Task 3.1: Add nullability and status expectations
 
@@ -115,7 +125,7 @@ def claims_validated():
     '''Silver: validated insurance claims with full quality constraints applied.'''
     return (
         spark.readStream
-        .table('insurance_lab.bronze.claims_raw')
+        .table('insurance_lab_carlos.bronze.claims_raw')
         .withColumn('claim_date',   expr('try_cast(claim_date AS date)'))
         .withColumn('claim_amount', expr('try_cast(claim_amount AS decimal(12,2))'))
     )
@@ -154,17 +164,17 @@ def claims_rescued():
         .format('cloudFiles')
         .option('cloudFiles.format',              'csv')
         .option('header',                         'true')
-        .option('cloudFiles.schemaLocation',      '/Volumes/insurance_lab/bronze/raw_files/_schema')
+        .option('cloudFiles.schemaLocation',      '/Volumes/insurance_lab_carlos/bronze/raw_files/_schema')
         .option('cloudFiles.schemaEvolutionMode', 'rescue')
         .option('rescuedDataColumn',              '_rescued_data')
         .option('cloudFiles.inferColumnTypes',    'true')
-        .load('/Volumes/insurance_lab/bronze/raw_files/')
+        .load('/Volumes/insurance_lab_carlos/bronze/raw_files/')
     )
 ```
 
 > ⚠️ En el fichero de partida, la tabla `gold.claims_summary` tiene el decorador `@dp.table(name='gold.claims_summary')` **repetido dos veces**. Hay que borrar uno; si no, el pipeline da error al definir la misma tabla dos veces.
 
-> 📸 *Captura: fichero del pipeline completo en el editor*
+![Fichero de la pipeline completo](05-pipeline-file.png)
 
 # Exercise 6: Run and Monitor the Pipeline
 
@@ -172,7 +182,7 @@ def claims_rescued():
 
 Guardamos el fichero y pulsamos **Start**. En el grafo aparecen los tres datasets: `silver.claims_validated`, `silver.claims_rescued` y `gold.claims_summary`.
 
-> 📸 *Captura: grafo del pipeline ejecutado correctamente*
+![Grafo de la pipeline: claims_rescued (20), claims_validated (13, con 7 descartados) y claims_summary (9)](09-pipeline-graph.png)
 
 ## Task 6.3: Monitor data quality metrics
 
@@ -186,42 +196,46 @@ Hacemos clic en el nodo `claims_validated` y abrimos la pestaña **Data quality*
 | `valid_coverage` | fail | 0 → el pipeline **no falla** (todos los `coverage_amount` son > 0) |
 | `valid_claim_date` | drop | 1 (`CLM-007`) |
 | `valid_claim_amount` | drop | 2 (`CLM-005` y `CLM-008`) |
-| `non_negative_amount` | drop | 2 (`CLM-009` y `CLM-014`) |
+| `non_negative_amount` | drop | 4 (`CLM-009` y `CLM-014`, negativos, y `CLM-005` y `CLM-008`) |
 
-En total se descartan 7 de las 20 filas, así que en silver quedan **13 siniestros válidos**. `CLM-009` genera el aviso de estado, pero además se descarta por tener importe negativo.
+`non_negative_amount` cuenta 4 fallos y no 2: en `CLM-005` y `CLM-008` el importe es `NULL` tras el `try_cast`, y `NULL >= 0` no es verdadero, así que también la incumplen. Como cada fila se descarta una sola vez aunque falle varias reglas, en total se descartan 7 de las 20 filas y en silver quedan **13 siniestros válidos**. `CLM-009` genera el aviso de estado, pero además se descarta por tener importe negativo.
 
-> 📸 *Captura: pestaña Data quality con las métricas de cada expectation*
+Las mismas métricas que muestra la pestaña **Data quality** las consultamos con `event_log()`:
+
+![Métricas de cada expectation desde el event log](06-data-quality.png)
 
 ## Task 6.4: Query the output tables
 
 ```sql
 -- Siniestros que pasan todas las validaciones (13)
 SELECT COUNT(*) AS valid_claim_count
-FROM insurance_lab.silver.claims_validated;
+FROM insurance_lab_carlos.silver.claims_validated;
 
 -- Tipos y estados en silver
 SELECT claim_type, status, COUNT(*) AS count
-FROM insurance_lab.silver.claims_validated
+FROM insurance_lab_carlos.silver.claims_validated
 GROUP BY claim_type, status
 ORDER BY claim_type, status;
 
 -- Resumen gold
 SELECT *
-FROM insurance_lab.gold.claims_summary
+FROM insurance_lab_carlos.gold.claims_summary
 ORDER BY claim_type, status;
 
 -- ¿Auto Loader ha rescatado datos? (vacío: el CSV tiene el esquema esperado)
 SELECT claim_id, _rescued_data
-FROM insurance_lab.silver.claims_rescued
+FROM insurance_lab_carlos.silver.claims_rescued
 WHERE _rescued_data IS NOT NULL;
 ```
 
-> 📸 *Captura: recuento de claims_validated y resumen gold*
+![claims_validated y resumen gold](07-resultados.png)
+
+![claims_rescued: sin datos rescatados](08-rescued.png)
 
 # Clean Up (Optional)
 
 Borramos el pipeline desde **Jobs & Pipelines** y después el catálogo:
 
 ```sql
-DROP CATALOG IF EXISTS insurance_lab CASCADE;
+DROP CATALOG IF EXISTS insurance_lab_carlos CASCADE;
 ```

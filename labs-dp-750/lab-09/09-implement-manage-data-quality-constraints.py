@@ -27,7 +27,7 @@ def claims_validated():
     # (Con col().cast() en Serverless, el modo ANSI lanza un error en vez de NULL.)
     return (
         spark.readStream
-        .table('insurance_lab.bronze.claims_raw')
+        .table('insurance_lab_carlos.bronze.claims_raw')
         .withColumn('claim_date',   expr('try_cast(claim_date AS date)'))
         .withColumn('claim_amount', expr('try_cast(claim_amount AS decimal(12,2))'))
     )
@@ -45,11 +45,11 @@ def claims_rescued():
         .format('cloudFiles')
         .option('cloudFiles.format',              'csv')
         .option('header',                         'true')
-        .option('cloudFiles.schemaLocation',      '/Volumes/insurance_lab/bronze/raw_files/_schema')
+        .option('cloudFiles.schemaLocation',      '/Volumes/insurance_lab_carlos/bronze/raw_files/_schema')
         .option('cloudFiles.schemaEvolutionMode', 'rescue')
         .option('rescuedDataColumn',              '_rescued_data')
         .option('cloudFiles.inferColumnTypes',    'true')
-        .load('/Volumes/insurance_lab/bronze/raw_files/')
+        .load('/Volumes/insurance_lab_carlos/bronze/raw_files/')
     )
 
 
@@ -61,7 +61,7 @@ def claims_rescued():
 def claims_summary():
     '''Gold: aggregate claim counts and total amounts per type and status.'''
     return (
-        spark.read.table('insurance_lab.silver.claims_validated')
+        spark.read.table('insurance_lab_carlos.silver.claims_validated')
         .groupBy('claim_type', 'status')
         .agg(
             count('claim_id').alias('claim_count'),
