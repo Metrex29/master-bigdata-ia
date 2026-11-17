@@ -62,10 +62,14 @@ Instalamos la librería a nivel de notebook usando el comando mágico:
 
 ```python
 %pip install faker==40.8.0
+```
+
 ![alt text](image-2.png)
 
-Task 4.1 — Generate a synthetic patient admissions DataFrame
+## Task 4.1 — Generate a synthetic patient admissions DataFrame
 
 ![alt text](image-3.png)
-Task 4.2 — Analyze admissions by diagnosis code
+
+## Task 4.2 — Analyze admissions by diagnosis code
+
 ![alt text](image-4.png)
