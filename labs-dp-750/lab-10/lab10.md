@@ -7,6 +7,8 @@ En este laboratorio somos data engineers de **GlobStay**, un grupo hotelero con 
 - **Control de errores** para que cada tarea avise de cómo ha terminado.
 - **Lakeflow Job** con dependencias, reintentos, notificaciones y una condición **If/else**.
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `hospitality_lab_carlos` en lugar de `hospitality_lab` para no chocar con otros usuarios.
+
 # Part 1: Notebook exercises
 
 ## Import the notebook
@@ -19,19 +21,19 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Exercise 1: Ingest Raw Booking Data (Bronze Layer)
 
-Ejecutamos las celdas que crean el catálogo `hospitality_lab` con los esquemas `bronze`, `silver` y `gold` y el DataFrame `raw_df` con 16 reservas (con errores a propósito).
+Ejecutamos las celdas que crean el catálogo `hospitality_lab_carlos` con los esquemas `bronze`, `silver` y `gold` y el DataFrame `raw_df` con 16 reservas (con errores a propósito).
 
 ## Challenge: Write raw data to a Bronze table
 
 ```python
-raw_df.write.mode("overwrite").saveAsTable("hospitality_lab.bronze.bookings_bronze")
+raw_df.write.mode("overwrite").saveAsTable("hospitality_lab_carlos.bronze.bookings_bronze")
 
-count = spark.table("hospitality_lab.bronze.bookings_bronze").count()
+count = spark.table("hospitality_lab_carlos.bronze.bookings_bronze").count()
 print(f"✅ Bronze table created — {count} records")
-spark.table("hospitality_lab.bronze.bookings_bronze").display()
+spark.table("hospitality_lab_carlos.bronze.bookings_bronze").display()
 ```
 
-> 📸 *Captura: tabla bronze con 16 registros*
+![Tabla bronze con 16 registros](01-bronze.png)
 
 # Exercise 2: Clean and Validate Booking Data (Silver Layer)
 
@@ -54,7 +56,7 @@ Convertimos las fechas a columnas auxiliares (`_cin`, `_cout`) para poder compar
 from pyspark.sql.functions import col, to_date, datediff
 
 silver_df = (
-    spark.table("hospitality_lab.bronze.bookings_bronze")
+    spark.table("hospitality_lab_carlos.bronze.bookings_bronze")
     .dropDuplicates(["booking_id"])
     .filter(col("room_type").isNotNull())
     .withColumn("_cin",  to_date(col("check_in_date")))
@@ -64,17 +66,17 @@ silver_df = (
     .drop("_cin", "_cout")
 )
 
-silver_df.write.mode("overwrite").saveAsTable("hospitality_lab.silver.bookings_silver")
+silver_df.write.mode("overwrite").saveAsTable("hospitality_lab_carlos.silver.bookings_silver")
 
-bronze_count = spark.table("hospitality_lab.bronze.bookings_bronze").count()
-silver_count = spark.table("hospitality_lab.silver.bookings_silver").count()
+bronze_count = spark.table("hospitality_lab_carlos.bronze.bookings_bronze").count()
+silver_count = spark.table("hospitality_lab_carlos.silver.bookings_silver").count()
 print(f"Bronze records : {bronze_count}")
 print(f"Silver records : {silver_count}  ({bronze_count - silver_count} removed)")
 ```
 
 Pasamos de 16 a **11 registros** (se eliminan 5: el duplicado de B001, B005, B006, B007 y B012).
 
-> 📸 *Captura: recuentos bronze/silver y tabla silver*
+![Silver: 16 → 11 registros](02-silver.png)
 
 # Exercise 3: Build Analytics-Ready Data (Gold Layer)
 
@@ -84,44 +86,44 @@ Noches = `DATEDIFF(salida, entrada)` e ingresos = noches × precio por noche. So
 
 ```python
 spark.sql("""
-CREATE OR REPLACE TABLE hospitality_lab.gold.property_performance AS
+CREATE OR REPLACE TABLE hospitality_lab_carlos.gold.property_performance AS
 SELECT
     property_id,
     property_name,
     COUNT(*)                                                      AS confirmed_bookings,
     SUM(DATEDIFF(check_out_date, check_in_date))                  AS total_nights,
     SUM(DATEDIFF(check_out_date, check_in_date) * rate_per_night) AS total_revenue
-FROM hospitality_lab.silver.bookings_silver
+FROM hospitality_lab_carlos.silver.bookings_silver
 WHERE booking_status = 'confirmed'
 GROUP BY property_id, property_name
 ORDER BY total_revenue DESC
 """)
 
-spark.table("hospitality_lab.gold.property_performance").display()
+spark.table("hospitality_lab_carlos.gold.property_performance").display()
 ```
 
-> 📸 *Captura: ingresos por hotel*
+![Ingresos por hotel](03-gold-property.png)
 
 ## Challenge 3b: Booking channel performance table
 
 ```python
 spark.sql("""
-CREATE OR REPLACE TABLE hospitality_lab.gold.channel_performance AS
+CREATE OR REPLACE TABLE hospitality_lab_carlos.gold.channel_performance AS
 SELECT
     channel,
     COUNT(*)                                                                AS booking_count,
     SUM(DATEDIFF(check_out_date, check_in_date) * rate_per_night)           AS total_revenue,
     ROUND(AVG(DATEDIFF(check_out_date, check_in_date) * rate_per_night), 2) AS avg_revenue_per_booking
-FROM hospitality_lab.silver.bookings_silver
+FROM hospitality_lab_carlos.silver.bookings_silver
 WHERE booking_status = 'confirmed'
 GROUP BY channel
 ORDER BY total_revenue DESC
 """)
 
-spark.table("hospitality_lab.gold.channel_performance").display()
+spark.table("hospitality_lab_carlos.gold.channel_performance").display()
 ```
 
-> 📸 *Captura: ingresos por canal (direct, ota, corporate)*
+![Ingresos por canal](04-gold-channel.png)
 
 # Exercise 4: Error Handling in Pipeline Notebooks
 
@@ -144,11 +146,13 @@ def safe_read_table(table_name):
             return None
         raise
 
-df_valid   = safe_read_table("hospitality_lab.silver.bookings_silver")
-df_missing = safe_read_table("hospitality_lab.silver.nonexistent_table")
+df_valid   = safe_read_table("hospitality_lab_carlos.silver.bookings_silver")
+df_missing = safe_read_table("hospitality_lab_carlos.silver.nonexistent_table")
 ```
 
-> 📸 *Captura: un ✅ para la tabla válida y un ❌ TABLE_OR_VIEW_NOT_FOUND*
+![safe_read_table con tabla válida y tabla inexistente](05-try-except.png)
+
+![report_pipeline_outcome definida](06-notebook-exit.png)
 
 ## Challenge 4b: Signal task outcome with dbutils.notebook.exit()
 
@@ -162,7 +166,7 @@ def report_pipeline_outcome(table_name):
     except Exception as e:
         dbutils.notebook.exit(f"FAILED: {str(e)}")
 
-# report_pipeline_outcome("hospitality_lab.silver.bookings_silver")
+# report_pipeline_outcome("hospitality_lab_carlos.silver.bookings_silver")
 print("Function defined. Call it only as the final step in a job task notebook.")
 ```
 
@@ -178,7 +182,7 @@ dbutils.widgets.text("booking_status", "confirmed", "Booking Status Filter")
 status_filter = dbutils.widgets.get("booking_status")
 
 filtered_df = (
-    spark.table("hospitality_lab.silver.bookings_silver")
+    spark.table("hospitality_lab_carlos.silver.bookings_silver")
     .filter(f"booking_status = '{status_filter}'")
 )
 
@@ -188,12 +192,12 @@ filtered_df.display()
 
 Arriba del notebook aparece el widget. Si escribimos `pending` en él, el filtro cambia sin tocar el código.
 
-> 📸 *Captura: widget Booking Status Filter y resultado filtrado*
+![Widget booking_status = confirmed](07-widget.png)
 
 ## Challenge 5b: Pass values to downstream tasks
 
 ```python
-silver_df = spark.table("hospitality_lab.silver.bookings_silver")
+silver_df = spark.table("hospitality_lab_carlos.silver.bookings_silver")
 record_count = silver_df.count()
 properties = [row.property_id for row in silver_df.select("property_id").distinct().collect()]
 
@@ -207,13 +211,26 @@ print(f"  properties_processed = {properties}")
 
 Fuera de un job, `taskValues` no hace nada y solo muestra un aviso (es lo esperado).
 
+Además añadimos una última celda que publica `invalid_count` (registros descartados entre bronze y silver), que es el valor que usa la condición If/else del job:
+
+```python
+bronze_count  = spark.table("hospitality_lab_carlos.bronze.bookings_bronze").count()
+silver_count  = spark.table("hospitality_lab_carlos.silver.bookings_silver").count()
+invalid_count = bronze_count - silver_count
+
+dbutils.jobs.taskValues.set(key="invalid_count", value=invalid_count)
+print(f"invalid_count = {invalid_count}  (bronze {bronze_count} - silver {silver_count})")
+```
+
+![Task values publicados en la ejecución del job](08-task-values.png)
+
 # Part 2: Orchestrate with Lakeflow Jobs
 
 Para la demo usamos el mismo notebook tres veces con distintos parámetros (en un proyecto real habría un notebook por capa).
 
 ## Exercise: Create a multi-task pipeline job
 
-En **Jobs & Pipelines > Create job** llamamos al job `GlobStay Booking Pipeline` y creamos tres tareas de tipo **Notebook**, con nuestro notebook y compute **Serverless**:
+Creamos el job `GlobStay Booking Pipeline` con la CLI de Databricks (`databricks jobs create`), con las mismas tareas que pide el enunciado. Todas son de tipo **Notebook**, usan nuestro notebook y compute **Serverless**:
 
 | Tarea | Depende de | Parámetros | Reintentos |
 |---|---|---|---|
@@ -221,29 +238,16 @@ En **Jobs & Pipelines > Create job** llamamos al job `GlobStay Booking Pipeline`
 | `clean_silver` | `ingest_bronze` | `layer` = `silver` | 2 reintentos, cada 60 s |
 | `aggregate_gold` | `clean_silver` | `layer` = `gold` | – |
 
-El DAG queda en secuencia:
-
 ```
 ingest_bronze → clean_silver → aggregate_gold
 ```
 
-> 📸 *Captura: DAG con las tres tareas*
-
 ### Add failure notifications
 
-En el panel derecho, **Job notifications > Edit notifications > Add notification > On failure** con nuestro email. Activamos **Mute notifications until the last retry** para no recibir un correo por cada reintento.
-
-> 📸 *Captura: notificación On failure configurada*
-
-### Run the job
-
-**Run now** y en la pestaña **Runs** vemos cómo se ejecutan las tareas una detrás de otra. Haciendo clic en cada tarea vemos su salida, los logs y la duración.
-
-> 📸 *Captura: ejecución terminada con las 3 tareas en verde*
+- A nivel de job: email **On failure** a nuestro correo.
+- En `clean_silver`: la misma notificación con **Mute notifications until the last retry** (`alert_on_last_attempt: true`), para no recibir un correo por cada reintento.
 
 ## Exercise: Add a conditional task flow for data quality routing
-
-Añadimos una bifurcación según la calidad de los datos:
 
 1. Tarea `check_quality` (Notebook, mismo notebook), que depende de `clean_silver`.
 2. Tarea `quality_gate` de tipo **If/else condition**, que depende de `check_quality`:
@@ -256,9 +260,20 @@ Añadimos una bifurcación según la calidad de los datos:
 
 3. Rama **true** → tarea `alert_data_issues`; rama **false** → tarea `proceed_gold`.
 
-> 📸 *Captura: DAG con la condición quality_gate y sus dos ramas*
+Así queda la definición completa del job:
 
-> ℹ️ Para que la condición funcione de verdad, `check_quality` tendría que publicar el valor con `dbutils.jobs.taskValues.set(key="invalid_count", value=...)`. Aquí es solo una demostración de cómo se configura.
+![Definición del job](09-job-definicion.png)
+
+![DAG del job ejecutado: rama False de quality_gate, alert_data_issues excluida y aggregate_gold con 2 intentos](11-job-dag.png)
+
+### Run the job
+
+Lo lanzamos con **Run now** (`databricks jobs run-now`). Resultado de cada tarea:
+
+![Resultado de la ejecución por tarea](10-job-ejecucion.png)
+
+- `check_quality` publicó `invalid_count = 5` (16 en bronze − 11 en silver). Como `5 > 5` es falso, `quality_gate` siguió por la rama **false**: se ejecutó `proceed_gold` y `alert_data_issues` quedó **excluida**.
+- `aggregate_gold` **falló en el primer intento** con `DELTA_CONFLICTING_METADATA_DOMAIN` y funcionó en el segundo. El motivo es que `aggregate_gold` y `check_quality` dependen las dos de `clean_silver`, así que arrancan a la vez, y como ejecutan el mismo notebook entero, las dos sobrescriben las mismas tablas Delta al mismo tiempo. Delta detecta el conflicto entre las dos transacciones y aborta una; Serverless reintentó la tarea automáticamente. Es justo el motivo por el que en un proyecto real se usa **un notebook por capa** en lugar del mismo notebook para todas las tareas.
 
 ### Discussion: try/except en el notebook vs If/else en el job
 
@@ -272,5 +287,5 @@ Normalmente se combinan: el notebook controla sus errores y publica un resultado
 Borramos el job desde **Jobs & Pipelines** y después el catálogo:
 
 ```sql
-DROP CATALOG IF EXISTS hospitality_lab CASCADE;
+DROP CATALOG IF EXISTS hospitality_lab_carlos CASCADE;
 ```
