@@ -16,59 +16,42 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Preparación previa
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el mismo metastore de Unity Catalog y los nombres de catálogo no se pueden repetir, así que usamos `retail_catalog_carlos` en lugar de `retail_catalog_carlos`.
+
 ## Create a Databricks group
 
-Antes de abrir el notebook creamos el grupo al que daremos permisos. Vamos a **nuestro usuario (arriba a la derecha) > Settings > Identity and access > Groups > Manage > Add group**, lo llamamos `retail-analysts` y nos añadimos como miembro:
+En lugar de crearlo desde **Settings > Identity and access > Groups**, lo creamos con la CLI de Databricks y nos añadimos como miembro:
 
-> 📸 *Captura: grupo retail-analysts creado con nuestro usuario como miembro*
-
-## Create an Azure Key Vault
-
-En el [portal de Azure](https://portal.azure.com) vamos a **Create a resource > Key Vault > Create** con esta configuración:
-
-- **Resource group**: el del curso (`rg-dp750`)
-- **Key vault name**: `kv-northmart-<iniciales>` (tiene que ser único en todo Azure)
-- **Region**: la misma que el workspace de Databricks
-- **Pricing tier**: Standard
-- **Access configuration > Permission model**: **Vault access policy**
-
-> 📸 *Captura: Key Vault desplegado*
-
-Después, en **Access policies > Create**, damos los permisos **Get** y **List** sobre secretos a nuestro usuario.
-
-En **Secrets > Generate/Import** creamos el secreto:
-
-- **Name**: `loyalty-api-key`
-- **Value**: `NORTHMART-LOYALTY-2026-SECURE`
-
-> 📸 *Captura: secreto loyalty-api-key creado en el Key Vault*
-
-En **Properties** copiamos el **Vault URI** y el **Resource ID**, que nos hacen falta para el siguiente paso.
-
-## Create a Databricks secret scope
-
-Abrimos en el navegador la URL de nuestro workspace añadiendo `#secrets/createScope` al final (la **S** va en mayúscula):
-
-```
-https://<url-del-workspace>#secrets/createScope
+```bash
+databricks groups create -p dp750 --json '{"displayName":"retail-analysts","members":[{"value":"<id-de-nuestro-usuario>"}]}'
 ```
 
-Y configuramos:
+![Grupo retail-analysts con nuestro usuario](01-grupo.png)
 
-- **Scope Name**: `retail-kv-scope`
-- **Manage Principal**: `All workspace users`
-- **DNS Name**: el Vault URI
-- **Resource ID**: el Resource ID del Key Vault
+## Create an Azure Key Vault and a Databricks secret scope
 
-Así el scope queda enlazado al Key Vault y cualquier secreto que guardemos allí se puede leer desde los notebooks.
+Hacemos todo en **Azure Cloud Shell (Bash)** con el script [setup-keyvault.sh](setup-keyvault.sh), que:
 
-> 📸 *Captura: confirmación de scope creado*
+1. Crea el Key Vault `kv-northmart-carlos` en `rg-dp750` (France Central, Standard, modelo **Vault access policy**).
+2. Da permisos **Get/List** sobre secretos a nuestro usuario (y **Set** para poder crear el secreto) y **Get/List** a la aplicación *AzureDatabricks*, que es la que lee el Key Vault desde los notebooks.
+3. Crea el secreto `loyalty-api-key` con el valor `NORTHMART-LOYALTY-2026-SECURE`.
+4. Crea el secret scope `retail-kv-scope` enlazado al Key Vault (Vault URI + Resource ID) llamando a la API de Databricks; es lo mismo que hace la página `#secrets/createScope`.
+
+```bash
+az provider register --namespace Microsoft.KeyVault --wait && bash setup-keyvault.sh
+```
+
+> ⚠️ La primera vez falló con `MissingSubscriptionRegistration`: la suscripción de Azure for Students no tenía registrado el proveedor `Microsoft.KeyVault`. Por eso va el `az provider register` delante.
+
+Comprobamos desde la CLI de Databricks que el scope apunta al Key Vault y que ve el secreto:
+
+![Scope retail-kv-scope y secreto loyalty-api-key](02-keyvault-scope.png)
 
 # Exercise 1: Access Control
 
 ## Task 1.1: Create the catalog, schema, and customers table
 
-Creamos el catálogo `retail_catalog` (igual que en el lab 03, usando el Storage Root del catálogo por defecto):
+Creamos el catálogo `retail_catalog_carlos` (igual que en el lab 03, usando el Storage Root del catálogo por defecto):
 
 ```python
 default_catalog = spark.catalog.currentCatalog()
@@ -81,7 +64,7 @@ storage_root = (
 )
 
 spark.sql(f"""
-    CREATE CATALOG IF NOT EXISTS retail_catalog
+    CREATE CATALOG IF NOT EXISTS retail_catalog_carlos
     MANAGED LOCATION '{storage_root}'
     COMMENT 'Catalog for NorthMart Retail data assets'
 """)
@@ -91,10 +74,10 @@ Y ejecutamos la celda que crea el esquema `security_lab` y la tabla `customers` 
 
 ```sql
 %sql
-CREATE SCHEMA IF NOT EXISTS retail_catalog.security_lab
+CREATE SCHEMA IF NOT EXISTS retail_catalog_carlos.security_lab
   COMMENT 'Schema used for the security lab exercises';
 
-CREATE OR REPLACE TABLE retail_catalog.security_lab.customers AS
+CREATE OR REPLACE TABLE retail_catalog_carlos.security_lab.customers AS
 SELECT * FROM VALUES
   (1, 'Alice Johnson', 'alice@northmart.com', 'North', 5200.00, 'Standard'),
   (2, 'Bob Martinez',  'bob@northmart.com',   'South', 8100.00, 'Premium'),
@@ -111,21 +94,21 @@ En Unity Catalog los permisos van por niveles: para poder hacer `SELECT` sobre u
 
 ```sql
 %sql
-GRANT USE CATALOG ON CATALOG retail_catalog TO `retail-analysts`;
-GRANT USE SCHEMA ON SCHEMA retail_catalog.security_lab TO `retail-analysts`;
-GRANT SELECT ON TABLE retail_catalog.security_lab.customers TO `retail-analysts`;
+GRANT USE CATALOG ON CATALOG retail_catalog_carlos TO `retail-analysts`;
+GRANT USE SCHEMA ON SCHEMA retail_catalog_carlos.security_lab TO `retail-analysts`;
+GRANT SELECT ON TABLE retail_catalog_carlos.security_lab.customers TO `retail-analysts`;
 ```
 
 ## Task 1.3: Verify the granted permissions
 
 ```sql
 %sql
-SHOW GRANTS ON TABLE retail_catalog.security_lab.customers;
+SHOW GRANTS ON TABLE retail_catalog_carlos.security_lab.customers;
 ```
 
 Debe aparecer `retail-analysts` con el privilegio `SELECT`.
 
-> 📸 *Captura: resultado de SHOW GRANTS*
+![GRANT y SHOW GRANTS](03-grants.png)
 
 # Exercise 2: Row Filtering
 
@@ -133,20 +116,20 @@ Debe aparecer `retail-analysts` con el privilegio `SELECT`.
 
 La función devuelve `TRUE` si la fila es de la región North **o** si quien consulta es nuestro usuario. Así simulamos un analista que solo ve su región, mientras que nosotros lo vemos todo.
 
-> ⚠️ Hay que cambiar `tu_email@dominio.com` por el email con el que entramos en Databricks (lo podemos ver con `SELECT current_user()`).
+> ⚠️ El email tiene que ser el del usuario con el que entramos en Databricks (lo vemos con `SELECT current_user()`).
 
 ```sql
 %sql
-CREATE OR REPLACE FUNCTION retail_catalog.security_lab.region_filter(region STRING)
-RETURN region = 'North' OR current_user() = 'tu_email@dominio.com';
+CREATE OR REPLACE FUNCTION retail_catalog_carlos.security_lab.region_filter(region STRING)
+RETURN region = 'North' OR current_user() = 'carlosraul.picon@tajamar365.com';
 ```
 
 ## Task 2.2: Apply the row filter to the customers table
 
 ```sql
 %sql
-ALTER TABLE retail_catalog.security_lab.customers
-SET ROW FILTER retail_catalog.security_lab.region_filter ON (region);
+ALTER TABLE retail_catalog_carlos.security_lab.customers
+SET ROW FILTER retail_catalog_carlos.security_lab.region_filter ON (region);
 ```
 
 ## Task 2.3: Test the row filter
@@ -155,24 +138,24 @@ SET ROW FILTER retail_catalog.security_lab.region_filter ON (region);
 %sql
 SELECT current_user();
 
-SELECT * FROM retail_catalog.security_lab.customers;
+SELECT * FROM retail_catalog_carlos.security_lab.customers;
 ```
 
 Como somos el usuario privilegiado vemos las **6 filas**:
 
-> 📸 *Captura: consulta con las 6 filas*
+![Row filter con nuestro usuario: 6 filas](04-filtro-propio.png)
 
 Para comprobar que el filtro funciona, cambiamos el email de la función por uno inventado, la volvemos a crear y repetimos la consulta. Ahora solo salen las **2 filas de North** (Alice y Carol):
 
-> 📸 *Captura: consulta con solo las 2 filas de North*
+![Row filter simulando otro usuario: 2 filas de North](05-filtro-otro-usuario.png)
 
 ## Task 2.4: Remove the row filter
 
 ```sql
 %sql
-ALTER TABLE retail_catalog.security_lab.customers DROP ROW FILTER;
+ALTER TABLE retail_catalog_carlos.security_lab.customers DROP ROW FILTER;
 
-SELECT * FROM retail_catalog.security_lab.customers;
+SELECT * FROM retail_catalog_carlos.security_lab.customers;
 ```
 
 Vuelven a salir las 6 filas para cualquier usuario.
@@ -185,9 +168,9 @@ La máscara devuelve el email real solo a nuestro usuario; al resto le muestra `
 
 ```sql
 %sql
-CREATE OR REPLACE FUNCTION retail_catalog.security_lab.mask_email(email STRING)
+CREATE OR REPLACE FUNCTION retail_catalog_carlos.security_lab.mask_email(email STRING)
 RETURN CASE
-  WHEN current_user() = 'tu_email@dominio.com' THEN email
+  WHEN current_user() = 'carlosraul.picon@tajamar365.com' THEN email
   ELSE '***@***.com'
 END;
 ```
@@ -196,8 +179,8 @@ END;
 
 ```sql
 %sql
-ALTER TABLE retail_catalog.security_lab.customers
-ALTER COLUMN email SET MASK retail_catalog.security_lab.mask_email;
+ALTER TABLE retail_catalog_carlos.security_lab.customers
+ALTER COLUMN email SET MASK retail_catalog_carlos.security_lab.mask_email;
 ```
 
 ## Task 3.3: Test the column mask
@@ -205,21 +188,21 @@ ALTER COLUMN email SET MASK retail_catalog.security_lab.mask_email;
 ```sql
 %sql
 SELECT customer_id, customer_name, email, region
-FROM retail_catalog.security_lab.customers;
+FROM retail_catalog_carlos.security_lab.customers;
 ```
 
 Nosotros vemos los emails reales. Igual que antes, si cambiamos el email de la función por otro, veremos `***@***.com` en toda la columna:
 
-> 📸 *Captura: columna email enmascarada*
+![Column mask simulando otro usuario](06-mascara.png)
 
 ## Task 3.4: Remove the column mask
 
 ```sql
 %sql
-ALTER TABLE retail_catalog.security_lab.customers ALTER COLUMN email DROP MASK;
+ALTER TABLE retail_catalog_carlos.security_lab.customers ALTER COLUMN email DROP MASK;
 
 SELECT customer_id, customer_name, email, region
-FROM retail_catalog.security_lab.customers;
+FROM retail_catalog_carlos.security_lab.customers;
 ```
 
 # Exercise 4: Azure Key Vault Secrets
@@ -234,7 +217,7 @@ for s in secrets:
     print(s.key)
 ```
 
-> 📸 *Captura: aparece loyalty-api-key*
+![Secretos del scope](07-secret-list.png)
 
 ## Task 4.2: Retrieve the API key securely in Python
 
@@ -252,7 +235,7 @@ connection_string = f"https://loyalty.northmart.com/api?key={api_key}"
 print(connection_string)  # la parte de la key sale como [REDACTED]
 ```
 
-> 📸 *Captura: salidas con [REDACTED]*
+![Secreto redactado en Python](08-redacted.png)
 
 ## Task 4.4: Retrieve the secret using SQL
 
@@ -263,13 +246,13 @@ SELECT secret('retail-kv-scope', 'loyalty-api-key') AS loyalty_api_key;
 
 En SQL el resultado también sale oculto.
 
-> 📸 *Captura: resultado de la función secret() redactado*
+![Secreto redactado en SQL](09-secret-sql.png)
 
 # Cleanup
 
 ```sql
 %sql
-DROP CATALOG IF EXISTS retail_catalog CASCADE;
+DROP CATALOG IF EXISTS retail_catalog_carlos CASCADE;
 ```
 
 Y en Azure podemos borrar el Key Vault si ya no lo vamos a usar.
