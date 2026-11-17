@@ -8,6 +8,10 @@ En este laboratorio somos data engineers de **TelConnect**, una operadora de tel
 - Probamos un trigger por **llegada de ficheros** y lo cambiamos por un **cron nocturno**.
 - Configuramos **notificaciones**, **reintentos** y **timeout**.
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `telconnect_lab_carlos` en lugar de `telconnect_lab` para no chocar con otros usuarios.
+
+> ℹ️ **Cómo lo hemos hecho:** el job, la consulta guardada, los triggers, las notificaciones y los reintentos los configuramos con la CLI de Databricks (`databricks jobs create/update`, `databricks queries create`). Son los mismos ajustes que se hacen en **Jobs & Pipelines**, y las capturas muestran la configuración real que quedó en el job.
+
 # Part 1: Run the pipeline notebook
 
 ## Import the notebook
@@ -30,17 +34,19 @@ processing_date = dbutils.widgets.get("processing_date")
 print(f"Processing date: {processing_date}")
 ```
 
-Después se crean el catálogo `telconnect_lab` y los esquemas `bronze`, `silver` y `gold`.
+Después se crean el catálogo `telconnect_lab_carlos` y los esquemas `bronze`, `silver` y `gold`.
 
 ## Exercise 2: Ingest Raw CDR Data (Bronze Layer)
 
 Se crea el volumen `bronze.raw_uploads`, se descarga en él `telecom_cdrs.csv` desde el GitHub del curso, se lee con un esquema explícito y se guarda en bronze:
 
 ```python
-raw_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab.bronze.cdr_bronze")
+raw_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.bronze.cdr_bronze")
 ```
 
-> 📸 *Captura: CDR en bruto y recuento de la tabla bronze*
+![Widget processing_date y catálogo](01-widget-catalogo.png)
+
+![Volumen, descarga del CSV y tabla bronze (30 CDR)](02-bronze.png)
 
 ## Exercise 3: Clean and Validate CDR Data (Silver Layer)
 
@@ -64,10 +70,10 @@ silver_df = (
     .filter(col("call_type").isin("VOICE", "DATA", "SMS"))
 )
 
-silver_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab.silver.cdr_silver")
+silver_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.silver.cdr_silver")
 ```
 
-> 📸 *Captura: recuentos bronze/silver y registros descartados*
+![Silver: 30 → 29 CDR](03-silver.png)
 
 ## Exercise 4: Aggregate Network Metrics (Gold Layer)
 
@@ -89,10 +95,10 @@ gold_df = (
     .orderBy("region", "network_type")
 )
 
-gold_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab.gold.network_summary")
+gold_df.write.format("delta").mode("overwrite").saveAsTable("telconnect_lab_carlos.gold.network_summary")
 ```
 
-> 📸 *Captura: tabla gold network_summary*
+![Tabla gold network_summary](04-gold.png)
 
 ## Exercise 5: Make the Notebook Job-Ready
 
@@ -101,14 +107,14 @@ El notebook publica el número de filas de gold como *task value* y termina con 
 ```python
 import json
 
-gold_row_count = spark.table("telconnect_lab.gold.network_summary").count()
+gold_row_count = spark.table("telconnect_lab_carlos.gold.network_summary").count()
 dbutils.jobs.taskValues.set(key="gold_row_count", value=gold_row_count)
 
 result = json.dumps({"status": "success", "processing_date": processing_date, "gold_rows": gold_row_count})
 dbutils.notebook.exit(result)
 ```
 
-> 📸 *Captura: salida de notebook.exit con el JSON*
+![notebook.exit con el JSON de estado](05-job-exit.png)
 
 # Part 2: Orchestrate with Lakeflow Jobs
 
@@ -129,23 +135,21 @@ En **Job details > Parameters > Add** creamos el parámetro del job:
 
 Pulsamos **Run now** y comprobamos en **Runs** que termina bien.
 
-> 📸 *Captura: job con la tarea process_cdrs y el parámetro processing_date*
->
-> 📸 *Captura: primera ejecución Succeeded*
+La configuración completa del job (con lo que añadimos en los ejercicios siguientes) queda así:
+
+![Definición del job TelConnect CDR Pipeline](06-job-definicion.png)
 
 ## Exercise 2: Add a downstream notification task
 
-Las tareas de tipo **SQL query** solo pueden usar consultas guardadas, así que primero la creamos en el **SQL Editor** con un Serverless SQL warehouse:
+Las tareas de tipo **SQL query** solo pueden usar consultas guardadas, así que primero creamos la consulta en el **Serverless Starter Warehouse** (con `databricks queries create`, que equivale a guardarla desde el SQL Editor):
 
 ```sql
 SELECT region, network_type, total_calls, drop_rate_pct
-FROM telconnect_lab.gold.network_summary
+FROM telconnect_lab_carlos.gold.network_summary
 ORDER BY drop_rate_pct DESC;
 ```
 
-La ejecutamos, la renombramos a `summarize_gold_query` y la guardamos.
-
-> 📸 *Captura: consulta summarize_gold_query guardada*
+La guardamos con el nombre `summarize_gold_query`.
 
 Volvemos al job y con **+ Add task** debajo de `process_cdrs` creamos:
 
@@ -158,19 +162,19 @@ Volvemos al job y con **+ Add task** debajo de `process_cdrs` creamos:
 process_cdrs → summarize_gold
 ```
 
-> 📸 *Captura: DAG con las dos tareas*
+El DAG de la ejecución se ve en el Exercise 7.
 
 ## Exercise 3: Configure a file arrival trigger
 
 En **Schedules & Triggers > Add trigger**:
 
 - **Trigger type**: File arrival
-- **Storage location**: `/Volumes/telconnect_lab/bronze/raw_uploads/`
+- **Storage location**: `/Volumes/telconnect_lab_carlos/bronze/raw_uploads/`
 - **Advanced > Wait after last change**: `60` segundos (si llegan varios ficheros seguidos, se agrupan en una sola ejecución)
 
 Así el job se lanza solo cada vez que llega un CDR nuevo al volumen, sin tener que estar comprobando cada X tiempo.
 
-> 📸 *Captura: trigger File arrival configurado*
+![Trigger File arrival configurado](07-file-arrival.png)
 
 ## Exercise 4: Replace the file arrival trigger with a nightly schedule
 
@@ -184,7 +188,7 @@ Operaciones quiere la tabla gold actualizada cada noche a las 02:00 (hora de Ám
 
 El cron de Databricks (formato Quartz) tiene 6 campos: `segundo minuto hora día-del-mes mes día-de-la-semana`. `0 0 2 * * ?` significa "a las 02:00:00 todos los días"; el `?` indica que el día de la semana no importa.
 
-> 📸 *Captura: Schedules & Triggers con solo el trigger programado a las 02:00 Europe/Amsterdam*
+![Solo queda el schedule de las 02:00 Europe/Amsterdam](08-schedule.png)
 
 ## Exercise 5: Configure failure notifications
 
@@ -200,7 +204,7 @@ El cron de Databricks (formato Quartz) tiene 6 campos: `segundo minuto hora día
 
 En la tarea `process_cdrs`, **Notifications > Add**: mismo email, evento **Failure** y marcamos **Mute notifications until the last retry**, para que solo avise si fallan todos los reintentos.
 
-> 📸 *Captura: notificaciones del job y de la tarea*
+Se ven en la definición del job del Exercise 1: `on_failure` y `on_duration_warning_threshold_exceeded` a nivel de job, y `on_failure` con `alert_on_last_attempt: true` en `process_cdrs`.
 
 ## Exercise 6: Configure automatic retries
 
@@ -211,7 +215,7 @@ En la tarea `process_cdrs`:
 
 El timeout hace que una tarea colgada falle de forma limpia y entren los reintentos, en vez de quedarse ejecutando indefinidamente.
 
-> 📸 *Captura: Retries y Metric thresholds de process_cdrs*
+También en la definición del job: `retries: 2 x 60s`, `timeout: 30 min` y aviso `RUN_DURATION_SECONDS > 20 min`.
 
 ## Exercise 7: Run and monitor the complete job
 
@@ -221,14 +225,16 @@ El timeout hace que una tarea colgada falle de forma limpia y entren los reinten
 - En `process_cdrs` vemos la salida de cada celda, el valor de `processing_date` que ha recibido y el task value `gold_row_count`.
 - El estado final es **Succeeded**.
 
-> 📸 *Captura: ejecución completa con las dos tareas en verde*
->
-> 📸 *Captura: detalle de process_cdrs con processing_date y gold_row_count*
+![DAG de la ejecución: process_cdrs → summarize_gold](10-job-dag.png)
+
+![Resultado de la ejecución, valor de processing_date y salida de summarize_gold](09-ejecucion.png)
+
+El parámetro `{{job.trigger.time.iso_date}}` se resolvió como `2026-11-17` (el día en que lanzamos el job), y `summarize_gold` devolvió la tabla gold ordenada por `drop_rate_pct`: Groningen 4G es la que más llamadas cortadas tiene (50 %).
 
 # Clean up (optional)
 
 Borramos el job, la consulta guardada y el catálogo:
 
 ```sql
-DROP CATALOG IF EXISTS telconnect_lab CASCADE;
+DROP CATALOG IF EXISTS telconnect_lab_carlos CASCADE;
 ```
