@@ -9,6 +9,8 @@ En este laboratorio somos data engineers de **Solaris Energy**, una empresa de r
 | 3 | Carga con SQL: `COPY INTO` y `CREATE TABLE AS SELECT` |
 | 4 | Ingesta continua con **Auto Loader** (`cloudFiles`) |
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `solaris_lab_carlos` en lugar de `solaris_lab` para no chocar con otros usuarios.
+
 # Import the lab notebook
 
 **Workspace > ⋮ > Import > URL**:
@@ -19,23 +21,23 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Exercise 1: Set up the Solaris Energy Data Platform
 
-Ejecutamos las celdas de preparación, que crean el catálogo `solaris_lab` (con el Storage Root del catálogo por defecto), los esquemas y el volumen:
+Ejecutamos las celdas de preparación, que crean el catálogo `solaris_lab_carlos` (con el Storage Root del catálogo por defecto), los esquemas y el volumen:
 
 ```sql
 %sql
-CREATE SCHEMA IF NOT EXISTS solaris_lab.bronze
+CREATE SCHEMA IF NOT EXISTS solaris_lab_carlos.bronze
   COMMENT 'Raw ingested data — unmodified, as received from field systems';
 
-CREATE SCHEMA IF NOT EXISTS solaris_lab.silver
+CREATE SCHEMA IF NOT EXISTS solaris_lab_carlos.silver
   COMMENT 'Cleansed and enriched data — ready for analytics and reporting';
 
-CREATE VOLUME IF NOT EXISTS solaris_lab.bronze.raw_files
+CREATE VOLUME IF NOT EXISTS solaris_lab_carlos.bronze.raw_files
   COMMENT 'Landing zone for raw CSV files from SCADA systems and field sensors';
 ```
 
 Después ejecutamos la celda que escribe en el volumen `solar_readings.csv` (35 lecturas de paneles) y `turbine_events.csv` (20 eventos de aerogeneradores).
 
-> 📸 *Captura: volumen raw_files con los dos CSV*
+![CSV escritos en el volumen](01-volumen.png)
 
 # Exercise 2: Batch Ingestion with PySpark DataFrames
 
@@ -47,7 +49,7 @@ df_solar = (
     .format("csv")
     .option("header", "true")
     .option("inferSchema", "true")
-    .load("/Volumes/solaris_lab/bronze/raw_files/solar_readings.csv")
+    .load("/Volumes/solaris_lab_carlos/bronze/raw_files/solar_readings.csv")
 )
 ```
 
@@ -60,33 +62,33 @@ df_solar.printSchema()
 display(df_solar)
 ```
 
-> 📸 *Captura: printSchema con las columnas numéricas como double/integer*
+![printSchema y muestra de datos (primeras 10 filas)](02-schema.png)
 
 ## Task 2.3: Write the DataFrame to a Delta table
 
 Usamos `overwrite` porque es una carga inicial completa: si se vuelve a ejecutar, la tabla se reemplaza entera.
 
 ```python
-df_solar.write.mode("overwrite").saveAsTable("solaris_lab.bronze.solar_readings")
-print("✅ Solar readings written to solaris_lab.bronze.solar_readings")
+df_solar.write.mode("overwrite").saveAsTable("solaris_lab_carlos.bronze.solar_readings")
+print("✅ Solar readings written to solaris_lab_carlos.bronze.solar_readings")
 ```
 
 ## Task 2.4: Verify the ingested table
 
 ```sql
 %sql
-SELECT COUNT(*) AS total_readings FROM solaris_lab.bronze.solar_readings;   -- 35
+SELECT COUNT(*) AS total_readings FROM solaris_lab_carlos.bronze.solar_readings;   -- 35
 ```
 
 ```sql
 %sql
 SELECT reading_id, panel_id, reading_timestamp, power_kw, status
-FROM solaris_lab.bronze.solar_readings
+FROM solaris_lab_carlos.bronze.solar_readings
 WHERE status = 'Fault'
 ORDER BY reading_timestamp;   -- 3 filas: R004, R009, R014 (panel P-ES-004)
 ```
 
-> 📸 *Captura: 35 lecturas y las 3 averías del panel P-ES-004*
+![35 lecturas y 3 averías del panel P-ES-004](03-recuento-faults.png)
 
 # Exercise 3: SQL-Based Ingestion
 
@@ -96,7 +98,7 @@ ORDER BY reading_timestamp;   -- 3 filas: R004, R009, R014 (panel P-ES-004)
 
 ```sql
 %sql
-CREATE TABLE IF NOT EXISTS solaris_lab.bronze.turbine_events (
+CREATE TABLE IF NOT EXISTS solaris_lab_carlos.bronze.turbine_events (
   event_id        STRING,
   turbine_id      STRING,
   site_id         STRING,
@@ -114,8 +116,8 @@ COMMENT 'Maintenance and alert events from wind turbines at Solaris Energy sites
 
 ```sql
 %sql
-COPY INTO solaris_lab.bronze.turbine_events
-FROM '/Volumes/solaris_lab/bronze/raw_files/turbine_events.csv'
+COPY INTO solaris_lab_carlos.bronze.turbine_events
+FROM '/Volumes/solaris_lab_carlos/bronze/raw_files/turbine_events.csv'
 FILEFORMAT = CSV
 FORMAT_OPTIONS (
   'header' = 'true',
@@ -123,7 +125,7 @@ FORMAT_OPTIONS (
 );
 ```
 
-> 📸 *Captura: resultado de COPY INTO (num_inserted_rows = 20)*
+![COPY INTO: 20 filas insertadas](04-copy-into.png)
 
 ## Task 3.3: Verify idempotency
 
@@ -131,26 +133,26 @@ FORMAT_OPTIONS (
 
 ```sql
 %sql
-SELECT COUNT(*) AS event_count FROM solaris_lab.bronze.turbine_events;   -- 20
+SELECT COUNT(*) AS event_count FROM solaris_lab_carlos.bronze.turbine_events;   -- 20
 ```
 
 ```sql
 %sql
 -- Mismo COPY INTO que en la Task 3.2
-COPY INTO solaris_lab.bronze.turbine_events
-FROM '/Volumes/solaris_lab/bronze/raw_files/turbine_events.csv'
+COPY INTO solaris_lab_carlos.bronze.turbine_events
+FROM '/Volumes/solaris_lab_carlos/bronze/raw_files/turbine_events.csv'
 FILEFORMAT = CSV
 FORMAT_OPTIONS ('header' = 'true', 'inferSchema' = 'true');
 ```
 
 ```sql
 %sql
-SELECT COUNT(*) AS event_count FROM solaris_lab.bronze.turbine_events;   -- sigue en 20
+SELECT COUNT(*) AS event_count FROM solaris_lab_carlos.bronze.turbine_events;   -- sigue en 20
 ```
 
 La segunda ejecución devuelve `num_inserted_rows = 0`: no hay duplicados.
 
-> 📸 *Captura: segundo COPY INTO con 0 filas y el recuento sigue en 20*
+![Idempotencia de COPY INTO](05-idempotencia.png)
 
 ## Task 3.4: Build a silver summary table with CTAS
 
@@ -158,25 +160,25 @@ Con `CREATE TABLE AS SELECT` creamos y rellenamos la tabla en un solo paso. Usam
 
 ```sql
 %sql
-CREATE OR REPLACE TABLE solaris_lab.silver.daily_solar_production AS
+CREATE OR REPLACE TABLE solaris_lab_carlos.silver.daily_solar_production AS
 SELECT
   DATE(reading_timestamp)                                              AS reading_date,
   site_id,
   ROUND(SUM(CASE WHEN status = 'Normal' THEN power_kw ELSE 0 END), 2) AS total_power_kw,
   ROUND(AVG(irradiance_w_m2), 1)                                      AS avg_irradiance,
   COUNT(CASE WHEN status = 'Fault' THEN 1 END)                        AS fault_count
-FROM solaris_lab.bronze.solar_readings
+FROM solaris_lab_carlos.bronze.solar_readings
 GROUP BY reading_date, site_id
 ORDER BY reading_date, site_id;
 ```
 
 ```sql
 %sql
-SELECT * FROM solaris_lab.silver.daily_solar_production
+SELECT * FROM solaris_lab_carlos.silver.daily_solar_production
 ORDER BY reading_date, site_id;
 ```
 
-> 📸 *Captura: resumen diario por planta*
+![CTAS: resumen diario por planta](06-ctas.png)
 
 # Exercise 4: Continuous File Ingestion with Auto Loader
 
@@ -191,10 +193,10 @@ df_autoloader = (
     spark.readStream
     .format("cloudFiles")
     .option("cloudFiles.format", "csv")
-    .option("cloudFiles.schemaLocation", "/Volumes/solaris_lab/bronze/raw_files/schema")
+    .option("cloudFiles.schemaLocation", "/Volumes/solaris_lab_carlos/bronze/raw_files/schema")
     .option("cloudFiles.inferColumnTypes", "true")
     .option("header", "true")
-    .load("/Volumes/solaris_lab/bronze/raw_files/incoming/")
+    .load("/Volumes/solaris_lab_carlos/bronze/raw_files/incoming/")
 )
 ```
 
@@ -206,9 +208,9 @@ df_autoloader = (
 ```python
 query = (
     df_autoloader.writeStream
-    .option("checkpointLocation", "/Volumes/solaris_lab/bronze/raw_files/checkpoint")
+    .option("checkpointLocation", "/Volumes/solaris_lab_carlos/bronze/raw_files/checkpoint")
     .trigger(availableNow=True)
-    .toTable("solaris_lab.bronze.solar_readings_stream")
+    .toTable("solaris_lab_carlos.bronze.solar_readings_stream")
 )
 
 query.awaitTermination()
@@ -219,31 +221,45 @@ print("✅ Auto Loader stream completed")
 
 ```sql
 %sql
-SELECT COUNT(*) AS total_rows FROM solaris_lab.bronze.solar_readings_stream;   -- 15
+SELECT COUNT(*) AS total_rows FROM solaris_lab_carlos.bronze.solar_readings_stream;   -- 15
 ```
 
 ```sql
 %sql
 SELECT reading_id, site_id, panel_id, reading_timestamp, power_kw, status
-FROM solaris_lab.bronze.solar_readings_stream
+FROM solaris_lab_carlos.bronze.solar_readings_stream
 ORDER BY reading_timestamp, reading_id;
 ```
 
 Si volvemos a ejecutar la celda de la Task 4.2 y contamos otra vez, siguen saliendo **15 filas**: gracias al checkpoint, cada fichero se procesa exactamente una vez.
 
-> 📸 *Captura: 15 filas cargadas por Auto Loader*
->
-> 📸 *Captura: recuento tras repetir el stream (sigue en 15)*
+![Ficheros incoming y stream de Auto Loader](07-autoloader.png)
+
+![15 filas cargadas por Auto Loader](08-autoloader-filas.png)
+
+Para comprobarlo añadimos una celda que repite el stream y cuenta otra vez:
+
+```python
+query = (
+    df_autoloader.writeStream
+    .option("checkpointLocation", "/Volumes/solaris_lab_carlos/bronze/raw_files/checkpoint")
+    .trigger(availableNow=True)
+    .toTable("solaris_lab_carlos.bronze.solar_readings_stream")
+)
+query.awaitTermination()
+print("Filas tras repetir el stream:", spark.table("solaris_lab_carlos.bronze.solar_readings_stream").count())
+```
+
+![Stream repetido: siguen 15 filas](09-autoloader-repetido.png)
 
 # Non-notebook exploration: Lakeflow Spark Declarative Pipelines (optional)
 
 En **Jobs & Pipelines > Create > ETL pipeline** echamos un vistazo al editor de pipelines (antes Delta Live Tables): se elige el notebook o fichero SQL de origen, el catálogo y esquema de destino y el tipo de compute. Pulsamos **Cancel** sin crear nada (lo usaremos en el lab 10).
 
-> 📸 *Captura: pantalla de creación de ETL pipeline*
 
 # Clean up (optional)
 
 ```sql
 %sql
-DROP CATALOG IF EXISTS solaris_lab CASCADE;
+DROP CATALOG IF EXISTS solaris_lab_carlos CASCADE;
 ```
