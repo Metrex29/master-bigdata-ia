@@ -11,6 +11,8 @@ En este laboratorio somos data engineers de **Pristine Properties**, una inmobil
 | 5 | Joins con agentes y ventas |
 | 6 | Pivot y unpivot |
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `realestate_lab_carlos` en lugar de `realestate_lab` para no chocar con otros usuarios.
+
 # Import the lab notebook
 
 **Workspace > ⋮ > Import > URL**:
@@ -23,11 +25,11 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 Ejecutamos las tres celdas de preparación:
 
-1. Crean el catálogo `realestate_lab` con los esquemas `bronze` y `silver` y el volumen `bronze.raw_files`.
+1. Crean el catálogo `realestate_lab_carlos` con los esquemas `bronze` y `silver` y el volumen `bronze.raw_files`.
 2. Escriben 4 CSV en el volumen: `property_listings.csv` (33 anuncios con duplicados y nulos a propósito), `real_estate_agents.csv` (8 agentes), `property_sales.csv` (3 ventas) y `market_stats_wide.csv` (precios medios por mes, en formato ancho).
 3. Cargan los 4 CSV como tablas Delta en bronze: `listings`, `agents`, `sales` y `market_stats`.
 
-> 📸 *Captura: las 4 tablas en realestate_lab.bronze*
+![CSV en el volumen y tablas bronze cargadas](01-bronze.png)
 
 # Exercise 2: Profile the Listings Data
 
@@ -37,34 +39,36 @@ Ejecutamos las tres celdas de preparación:
 
 ```sql
 %sql
-ANALYZE TABLE realestate_lab.bronze.listings COMPUTE STATISTICS FOR ALL COLUMNS;
+ANALYZE TABLE realestate_lab_carlos.bronze.listings COMPUTE STATISTICS FOR ALL COLUMNS;
 ```
 
 ```sql
 %sql
-DESCRIBE TABLE EXTENDED realestate_lab.bronze.listings;
+DESCRIBE TABLE EXTENDED realestate_lab_carlos.bronze.listings;
 ```
 
-> 📸 *Captura: DESCRIBE TABLE EXTENDED con la fila Statistics*
+![ANALYZE TABLE y DESCRIBE TABLE EXTENDED (fila Statistics: 33 rows)](02-analyze.png)
 
 ## Task 2: Generate summary statistics using PySpark
 
 ```python
-df = spark.table("realestate_lab.bronze.listings")
+df = spark.table("realestate_lab_carlos.bronze.listings")
 df.describe().show()
 ```
 
 `describe()` da count, mean, stddev, min y max de cada columna. En el `count` ya se ve que `bedrooms`, `bathrooms`, `list_price` y `status` tienen menos de 33 valores, es decir, que hay nulos.
 
-> 📸 *Captura: salida de describe()*
+![describe() de listings](03-describe.png)
 
 ## Non-notebook task: Create a data profile in Catalog Explorer
 
-En **Catalog > realestate_lab > bronze > listings > Quality > Enable**, en la tarjeta **Data profiling** pulsamos **Configure**, elegimos **Profile type: Snapshot** y **Create**. Después abrimos el dashboard con **View dashboard** y le damos a **Refresh**.
+En **Catalog > realestate_lab_carlos > bronze > listings > Quality > Enable**, en la tarjeta **Data profiling** pulsamos **Configure**, elegimos **Profile type: Snapshot** y **Create**. Después abrimos el dashboard con **View dashboard** y le damos a **Refresh**.
 
 En el dashboard revisamos los nulos por columna, los valores distintos y la distribución de `list_price`.
 
-> 📸 *Captura: dashboard del perfil de datos*
+![Pestaña Quality de listings](15-data-quality.png)
+
+> ℹ️ En nuestro workspace la pestaña **Quality** activa primero la **Anomaly detection**, que se queda en *Training in progress* (según Databricks, los resultados tardan días o hasta 2 semanas), y la tarjeta **Data profiling** sale como *Disabled*, así que el dashboard del perfil no llega a generarse. Los mismos datos (nulos, distintos, mínimos y máximos) los hemos sacado en el notebook con `ANALYZE TABLE` y `describe()`.
 
 # Exercise 3: Choosing the Right Data Types
 
@@ -76,7 +80,7 @@ Creamos la tabla silver con los tipos correctos:
 
 ```sql
 %sql
-CREATE OR REPLACE TABLE realestate_lab.silver.listings_typed AS
+CREATE OR REPLACE TABLE realestate_lab_carlos.silver.listings_typed AS
 SELECT
     CAST(listing_id   AS INT)           AS listing_id,
     property_id,
@@ -90,12 +94,12 @@ SELECT
     CAST(listing_date AS DATE)          AS listing_date,
     CAST(last_updated AS TIMESTAMP)     AS last_updated,
     status
-FROM realestate_lab.bronze.listings;
+FROM realestate_lab_carlos.bronze.listings;
 
-SELECT * FROM realestate_lab.silver.listings_typed LIMIT 5;
+SELECT * FROM realestate_lab_carlos.silver.listings_typed LIMIT 5;
 ```
 
-> 📸 *Captura: comparación DOUBLE/DECIMAL y tabla listings_typed*
+![DOUBLE vs DECIMAL y tabla listings_typed](04-decimal.png)
 
 ## Task 2: TIMESTAMP vs TIMESTAMP_NTZ for viewing appointments
 
@@ -109,7 +113,7 @@ Ejecutamos la celda que crea la vista `viewing_appointments` y cambia la zona a 
 SET TIME ZONE 'UTC';
 ```
 
-> 📸 *Captura: viewing_time_ts desplazado y viewing_time_ntz sin cambios*
+![TIMESTAMP vs TIMESTAMP_NTZ en America/New_York](05-timestamp-ntz.png)
 
 ## Task 3: Complex types — ARRAY, MAP, and STRUCT
 
@@ -149,7 +153,7 @@ SELECT
 FROM listings_enriched;
 ```
 
-> 📸 *Captura: resultado con primary_amenity, energy_label y address_city*
+![ARRAY, MAP y STRUCT](06-tipos-complejos.png)
 
 # Exercise 4: Handling Duplicates and Missing Values
 
@@ -160,7 +164,7 @@ FROM listings_enriched;
 SELECT
     property_id,
     COUNT(*) AS occurrence_count
-FROM realestate_lab.bronze.listings
+FROM realestate_lab_carlos.bronze.listings
 GROUP BY property_id
 HAVING COUNT(*) > 1
 ORDER BY occurrence_count DESC;
@@ -168,7 +172,7 @@ ORDER BY occurrence_count DESC;
 
 Salen 3 propiedades repetidas: `PROP-001`, `PROP-002` y `PROP-003` (se volvieron a publicar con otro precio).
 
-> 📸 *Captura: propiedades duplicadas*
+![Duplicados y QUALIFY ROW_NUMBER()](07-duplicados.png)
 
 ## Task 2: Keep the most recently updated listing per property
 
@@ -177,7 +181,7 @@ Salen 3 propiedades repetidas: `PROP-001`, `PROP-002` y `PROP-003` (se volvieron
 ```sql
 %sql
 SELECT *
-FROM realestate_lab.bronze.listings
+FROM realestate_lab_carlos.bronze.listings
 QUALIFY ROW_NUMBER() OVER (
     PARTITION BY property_id
     ORDER BY last_updated DESC
@@ -192,7 +196,7 @@ Quedan 30 filas, una por propiedad.
 ```python
 from pyspark.sql.functions import col
 
-df = spark.table("realestate_lab.bronze.listings")
+df = spark.table("realestate_lab_carlos.bronze.listings")
 print(f"Count before deduplication: {df.count()}")
 
 df_deduped = (
@@ -209,14 +213,14 @@ Pasamos de 33 a 30 filas.
 
 > ⚠️ En Spark distribuido, `dropDuplicates` después de `orderBy` **no garantiza** quedarse con la primera fila ordenada. Para producción es más seguro usar la ventana con `ROW_NUMBER()` de la Task 2.
 
-> 📸 *Captura: recuentos antes y después*
+![dropDuplicates: 33 → 30](08-dropduplicates.png)
 
 ## Task 4: Handle null and missing values
 
 Aplicamos las reglas: borrar las filas sin precio (son anuncios retirados) y rellenar el resto de nulos con valores por defecto:
 
 ```python
-df = spark.table("realestate_lab.bronze.listings")
+df = spark.table("realestate_lab_carlos.bronze.listings")
 
 df_clean = df.dropna(subset=["list_price"])
 
@@ -233,15 +237,15 @@ display(df_clean)
 
 Pasamos de 33 a 31 filas (se van `PROP-023` y `PROP-029`, que no tenían precio).
 
-> 📸 *Captura: recuentos y DataFrame limpio*
+![dropna y fillna: 33 → 31](09-nulos.png)
 
 # Exercise 5: Joining Listings with Agents and Sales Data
 
 ## Task 1: Inner join listings with agents
 
 ```python
-listings_df = spark.table("realestate_lab.bronze.listings")
-agents_df   = spark.table("realestate_lab.bronze.agents")
+listings_df = spark.table("realestate_lab_carlos.bronze.listings")
+agents_df   = spark.table("realestate_lab_carlos.bronze.agents")
 
 result = (
     listings_df.alias("l")
@@ -252,6 +256,8 @@ result = (
 
 display(result)
 ```
+
+![Inner join listings + agents](10-join-agentes.png)
 
 ## Task 2: Find agents with no listings
 
@@ -270,14 +276,14 @@ display(result)
 
 Sale un solo agente: **108 – Robert Mulder** (Canal Ring Realty).
 
-> 📸 *Captura: agente sin anuncios*
+![Agente sin anuncios](11-agentes-sin-anuncios.png)
 
 ## Task 3: Find unsold listings
 
 ```python
 from pyspark.sql.functions import col
 
-sales_df = spark.table("realestate_lab.bronze.sales")
+sales_df = spark.table("realestate_lab_carlos.bronze.sales")
 
 result = (
     listings_df.alias("l")
@@ -292,7 +298,7 @@ display(result)
 
 Salen todos los anuncios menos los de `PROP-005`, `PROP-011` y `PROP-016`, que son los vendidos.
 
-> 📸 *Captura: anuncios sin vender*
+![Anuncios sin vender](12-sin-vender.png)
 
 # Exercise 6: Pivot and Unpivot Market Statistics
 
@@ -305,7 +311,7 @@ Salen todos los anuncios menos los de `PROP-005`, `PROP-011` y `PROP-016`, que s
 SELECT city, Apartment, House, Studio, Villa
 FROM (
     SELECT city, property_type
-    FROM realestate_lab.bronze.listings
+    FROM realestate_lab_carlos.bronze.listings
     WHERE status = 'Active'
 )
 PIVOT (
@@ -316,7 +322,7 @@ PIVOT (
 ORDER BY city;
 ```
 
-> 📸 *Captura: tabla pivotada por ciudad*
+![PIVOT por ciudad y tipo](13-pivot.png)
 
 ## Task 2: Unpivot the monthly market statistics
 
@@ -325,7 +331,7 @@ ORDER BY city;
 ```sql
 %sql
 SELECT *
-FROM realestate_lab.bronze.market_stats
+FROM realestate_lab_carlos.bronze.market_stats
 UNPIVOT (
     avg_price FOR month IN (
         Jan, Feb, Mar, Apr, May, Jun,
@@ -337,11 +343,11 @@ ORDER BY city, month;
 
 Pasamos de 7 filas × 13 columnas a 84 filas × 3 columnas.
 
-> 📸 *Captura: estadísticas en formato largo*
+![UNPIVOT de los 12 meses](14-unpivot.png)
 
 # Clean up (optional)
 
 ```sql
 %sql
-DROP CATALOG IF EXISTS realestate_lab CASCADE;
+DROP CATALOG IF EXISTS realestate_lab_carlos CASCADE;
 ```
