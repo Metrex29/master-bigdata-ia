@@ -8,6 +8,8 @@ En este laboratorio somos data engineers de **AutoSphere AG**, un fabricante de 
 
 Lo resolvemos con tags, propiedades de retención de Delta, `VACUUM`, el linaje de Catalog Explorer y las tablas de sistema `system.access.*`.
 
+> ℹ️ **Nombre del catálogo:** los workspaces de Tajamar comparten el metastore de Unity Catalog, así que usamos `automotive_catalog_carlos` en lugar de `automotive_catalog` para no chocar con otros usuarios.
+
 # Import the lab notebook
 
 **Workspace > ⋮ > Import > URL**:
@@ -18,17 +20,17 @@ Abrimos el notebook y seleccionamos **Serverless**.
 
 # Exercise 1: Set Up the AutoSphere Data Platform
 
-Ejecutamos las celdas de preparación. Crean el catálogo `automotive_catalog` (con el Storage Root del catálogo por defecto, como en los labs anteriores), el esquema `governance_lab` y dos tablas con comentarios:
+Ejecutamos las celdas de preparación. Crean el catálogo `automotive_catalog_carlos` (con el Storage Root del catálogo por defecto, como en los labs anteriores), el esquema `governance_lab` y dos tablas con comentarios:
 
 - `customer_registrations`: un cliente por fila con su vehículo (incluye email y carnet de conducir, que son PII).
 - `vehicle_telemetry`: eventos de telemetría, con comentarios en las columnas `speed_kmh` y `battery_level_pct`.
 
 ```sql
 %sql
-CREATE SCHEMA IF NOT EXISTS automotive_catalog.governance_lab
+CREATE SCHEMA IF NOT EXISTS automotive_catalog_carlos.governance_lab
   COMMENT 'Governance lab schema for hands-on Unity Catalog exercises.';
 
-CREATE TABLE IF NOT EXISTS automotive_catalog.governance_lab.vehicle_telemetry (
+CREATE TABLE IF NOT EXISTS automotive_catalog_carlos.governance_lab.vehicle_telemetry (
   event_id          BIGINT    COMMENT 'Unique telemetry event identifier',
   vehicle_id        STRING,
   event_time        TIMESTAMP,
@@ -41,7 +43,7 @@ CREATE TABLE IF NOT EXISTS automotive_catalog.governance_lab.vehicle_telemetry (
 -- (+ CREATE TABLE customer_registrations AS SELECT ... y los INSERT de ejemplo)
 ```
 
-> 📸 *Captura: tablas creadas en Catalog Explorer*
+![Esquema y tablas creados](01-tablas.png)
 
 # Exercise 2: Tag Data Assets for Governance
 
@@ -51,7 +53,7 @@ Los tags sirven para clasificar los datos y encontrarlos después (por ejemplo, 
 
 ```sql
 %sql
-ALTER TABLE automotive_catalog.governance_lab.customer_registrations
+ALTER TABLE automotive_catalog_carlos.governance_lab.customer_registrations
 SET TAGS ('domain' = 'customer', 'data_classification' = 'confidential');
 ```
 
@@ -59,11 +61,11 @@ SET TAGS ('domain' = 'customer', 'data_classification' = 'confidential');
 
 ```sql
 %sql
-ALTER TABLE automotive_catalog.governance_lab.customer_registrations
+ALTER TABLE automotive_catalog_carlos.governance_lab.customer_registrations
 ALTER COLUMN email
 SET TAGS ('pii' = 'email');
 
-ALTER TABLE automotive_catalog.governance_lab.customer_registrations
+ALTER TABLE automotive_catalog_carlos.governance_lab.customer_registrations
 ALTER COLUMN driver_license_no
 SET TAGS ('pii' = 'driver_license');
 ```
@@ -76,7 +78,7 @@ Consultamos el `information_schema` para ver las etiquetas de la tabla y de las 
 %sql
 SELECT catalog_name, schema_name, table_name, tag_name, tag_value
 FROM system.information_schema.table_tags
-WHERE catalog_name = 'automotive_catalog'
+WHERE catalog_name = 'automotive_catalog_carlos'
   AND schema_name  = 'governance_lab'
   AND table_name   = 'customer_registrations';
 ```
@@ -85,13 +87,13 @@ WHERE catalog_name = 'automotive_catalog'
 %sql
 SELECT catalog_name, schema_name, table_name, column_name, tag_name, tag_value
 FROM system.information_schema.column_tags
-WHERE catalog_name = 'automotive_catalog'
+WHERE catalog_name = 'automotive_catalog_carlos'
   AND schema_name  = 'governance_lab'
   AND table_name   = 'customer_registrations'
 ORDER BY column_name, tag_name;
 ```
 
-> 📸 *Captura: tags de tabla (domain, data_classification) y de columna (pii)*
+![Tags de tabla y de columna](02-tags.png)
 
 # Exercise 3: Configure Data Retention
 
@@ -102,7 +104,7 @@ ORDER BY column_name, tag_name;
 
 ```sql
 %sql
-ALTER TABLE automotive_catalog.governance_lab.vehicle_telemetry
+ALTER TABLE automotive_catalog_carlos.governance_lab.vehicle_telemetry
 SET TBLPROPERTIES (
   'delta.logRetentionDuration'         = 'interval 14 days',
   'delta.deletedFileRetentionDuration' = 'interval 14 days'
@@ -115,16 +117,16 @@ Un cliente pide el derecho al olvido: borramos la telemetría del vehículo `VH-
 
 ```sql
 %sql
-DELETE FROM automotive_catalog.governance_lab.vehicle_telemetry
+DELETE FROM automotive_catalog_carlos.governance_lab.vehicle_telemetry
 WHERE vehicle_id = 'VH-003';
 
-SELECT * FROM automotive_catalog.governance_lab.vehicle_telemetry
+SELECT * FROM automotive_catalog_carlos.governance_lab.vehicle_telemetry
 ORDER BY event_id;
 ```
 
 Quedan 5 filas; la de `VH-003` ya no aparece.
 
-> 📸 *Captura: tabla sin VH-003*
+![Retención y borrado de VH-003](03-delete.png)
 
 ## Task 3.3: Run VACUUM to purge deleted data files
 
@@ -132,7 +134,7 @@ El `DELETE` solo marca los ficheros como no usados; los datos siguen físicament
 
 ```sql
 %sql
-VACUUM automotive_catalog.governance_lab.vehicle_telemetry RETAIN 168 HOURS;
+VACUUM automotive_catalog_carlos.governance_lab.vehicle_telemetry RETAIN 168 HOURS;
 ```
 
 ## Task 3.4: Enable predictive optimization
@@ -141,9 +143,11 @@ Con esto Databricks lanza automáticamente `OPTIMIZE` y `VACUUM` en las tablas d
 
 ```sql
 %sql
-ALTER SCHEMA automotive_catalog.governance_lab
+ALTER SCHEMA automotive_catalog_carlos.governance_lab
 ENABLE PREDICTIVE OPTIMIZATION;
 ```
+
+![VACUUM y predictive optimization](04-vacuum.png)
 
 # View data lineage in Catalog Explorer
 
@@ -151,21 +155,23 @@ Esta parte se hace desde la interfaz, no en el notebook.
 
 ## View table lineage
 
-Vamos a **Catalog > automotive_catalog > governance_lab > vehicle_telemetry > Lineage > See Lineage Graph**. El grafo muestra qué notebooks escribieron en la tabla y qué depende de ella:
+Vamos a **Catalog > automotive_catalog_carlos > governance_lab > vehicle_telemetry > Lineage > See Lineage Graph**. El grafo muestra qué notebooks escribieron en la tabla y qué depende de ella:
 
-> 📸 *Captura: grafo de linaje de vehicle_telemetry*
+![Grafo de linaje de vehicle_telemetry](08-lineage-graph.png)
 
 ## View column-level lineage
 
 En el grafo seleccionamos una tabla y hacemos clic en una columna (por ejemplo `vehicle_id`) para ver de qué columnas de origen procede.
 
-> 📸 *Captura: linaje a nivel de columna*
+> ℹ️ En nuestro caso el grafo solo muestra los huecos genéricos de *Producers* y *Consumers*, sin el notebook ni las tablas relacionadas, y el linaje por columna no muestra nada. El linaje de Unity Catalog se lee de `system.access`, y no tenemos permisos sobre ese esquema (ver Exercise 4).
 
 ## View table history
 
 En la pestaña **History** de `vehicle_telemetry` vemos cada operación (CREATE, WRITE, SET TBLPROPERTIES, DELETE, VACUUM...) con el usuario y la hora:
 
-> 📸 *Captura: pestaña History*
+Para ver la historia desde la interfaz hay que elegir un compute; usamos el **Serverless Starter Warehouse**.
+
+![Pestaña History de vehicle_telemetry](09-history-tab.png)
 
 # Exercise 4: Query Data Lineage Programmatically
 
@@ -180,25 +186,27 @@ SELECT
   COUNT(DISTINCT event_id) AS event_count
 FROM system.access.table_lineage
 WHERE event_date > CURRENT_DATE() - INTERVAL 7 DAYS
-  AND source_table_full_name LIKE 'automotive_catalog%'
+  AND source_table_full_name LIKE 'automotive_catalog_carlos%'
 GROUP BY source_table_full_name
 ORDER BY event_count DESC;
 ```
 
 > ℹ️ Las tablas de sistema se rellenan con algo de retraso; si sale vacío, hay que esperar unos minutos y repetir.
 
-> 📸 *Captura: tablas más usadas del catálogo*
+> ⚠️ **Permisos de las tablas de sistema:** al ejecutarlo nos da `INSUFFICIENT_PERMISSIONS: User does not have USE SCHEMA on Schema 'system.access'`. Las tablas `system.access.*` solo se pueden consultar si el **administrador del metastore** (la cuenta de Databricks de Tajamar) concede `USE SCHEMA` y `SELECT` sobre `system.access`; un usuario normal no puede dárselos a sí mismo. Para que el notebook no se pare, ejecutamos estas consultas dentro de un `try/except` que muestra el error. La historia de la tabla sí la vemos con `DESCRIBE HISTORY`, que no depende de las tablas de sistema.
+
+![Consulta de linaje: sin permisos sobre system.access](06-lineage-sistema.png)
 
 ## Task 4.2: View the history of vehicle_telemetry
 
 ```sql
 %sql
-DESCRIBE HISTORY automotive_catalog.governance_lab.vehicle_telemetry;
+DESCRIBE HISTORY automotive_catalog_carlos.governance_lab.vehicle_telemetry;
 ```
 
-Localizamos la versión con la operación `DELETE` y las de `VACUUM START` / `VACUUM END`.
+Localizamos la versión con la operación `DELETE` y las de `VACUUM START` / `VACUUM END`. También aparece un `OPTIMIZE` con `auto: true` (versión 4): es la compactación automática que Databricks hace después del `DELETE`, no la lanzamos nosotros.
 
-> 📸 *Captura: DESCRIBE HISTORY con la operación DELETE*
+![DESCRIBE HISTORY](05-history.png)
 
 # Exercise 5: Audit Logging
 
@@ -211,13 +219,13 @@ SELECT
   action_name         AS access_type,
   event_time          AS access_time
 FROM system.access.audit
-WHERE request_params.full_name_arg = 'automotive_catalog.governance_lab.customer_registrations'
+WHERE request_params.full_name_arg = 'automotive_catalog_carlos.governance_lab.customer_registrations'
   AND action_name IN ('getTable', 'createTable', 'deleteTable')
   AND event_date > CURRENT_DATE() - INTERVAL 30 DAYS
 ORDER BY event_time DESC;
 ```
 
-> 📸 *Captura: accesos a customer_registrations*
+![Consultas de auditoría: sin permisos sobre system.access](07-auditoria.png)
 
 ## Task 5.2: Detect permission changes across your catalog
 
@@ -232,7 +240,7 @@ SELECT
 FROM system.access.audit
 WHERE service_name = 'unityCatalog'
   AND action_name  = 'updatePermissions'
-  AND request_params.securable_full_name LIKE 'automotive_catalog%'
+  AND request_params.securable_full_name LIKE 'automotive_catalog_carlos%'
   AND event_date > CURRENT_DATE() - INTERVAL 30 DAYS
 ORDER BY event_time DESC;
 ```
@@ -253,11 +261,10 @@ GROUP BY user_identity.email
 ORDER BY total_events DESC;
 ```
 
-> 📸 *Captura: resumen de eventos por usuario*
 
 # Clean up (optional)
 
 ```sql
 %sql
-DROP CATALOG IF EXISTS automotive_catalog CASCADE;
+DROP CATALOG IF EXISTS automotive_catalog_carlos CASCADE;
 ```
