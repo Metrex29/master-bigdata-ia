@@ -1,0 +1,56 @@
+// Medidas de la tabla _Medidas en SM_Ventas
+Ventas Netas = SUM ( Fact_Sales[NetAmount] )
+
+Ventas Brutas = SUM ( Fact_Sales[GrossAmount] )
+
+Unidades = SUM ( Fact_Sales[Quantity] )
+
+Descuento Total = SUM ( Fact_Sales[DiscountAmount] )
+
+Nº Pedidos = DISTINCTCOUNT ( Fact_Sales[OrderNumber] )
+
+Nº Líneas = COUNTROWS ( Fact_Sales )
+
+% Descuento =
+DIVIDE (
+    [Descuento Total],
+    [Ventas Brutas]
+)
+
+Ticket Medio =
+DIVIDE (
+    [Ventas Netas],
+    [Nº Pedidos]
+)
+
+Ventas por Fecha de Envío =
+CALCULATE (
+    [Ventas Netas],
+    USERELATIONSHIP ( Fact_Sales[ShipDateKey], Dim_Date[DateKey] )
+)
+
+Días Medios de Envío =
+AVERAGEX (
+    Fact_Sales,
+    DATEDIFF (
+        RELATED ( Dim_Date[FullDate] ),
+        CALCULATE ( MAX ( Dim_Date[FullDate] ),
+                    USERELATIONSHIP ( Fact_Sales[ShipDateKey], Dim_Date[DateKey] ) ),
+        DAY
+    )
+)
+
+Ventas Netas AA =
+CALCULATE (
+    [Ventas Netas],
+    SAMEPERIODLASTYEAR ( Dim_Date[FullDate] )
+)
+
+Variación YoY % =
+VAR Actual = [Ventas Netas]
+VAR Anterior = [Ventas Netas AA]
+RETURN
+    DIVIDE ( Actual - Anterior, Anterior )
+
+Ventas Netas YTD =
+TOTALYTD ( [Ventas Netas], Dim_Date[FullDate] )

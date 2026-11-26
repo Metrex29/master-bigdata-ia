@@ -1,0 +1,7 @@
+     El pipeline PL_Medallion ha finalizado correctamente.
+
+     Resumen de la carga:
+     - Bronze: ingesta completada
+     - Silver: limpieza y conformación completada
+     - Gold: dimensiones y Fact_Sales cargados
+     - Semantic model SM_Ventas actualizado (Direct Lake framing)
