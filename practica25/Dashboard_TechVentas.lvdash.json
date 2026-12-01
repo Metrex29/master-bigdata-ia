@@ -1,0 +1,149 @@
+{
+  "datasets": [
+    {
+      "name": "mensual",
+      "displayName": "ventas_mensual_categoria",
+      "queryLines": ["SELECT * FROM databricks_techventas_carlosfr.gold.ventas_mensual_categoria"]
+    },
+    {
+      "name": "segmento",
+      "displayName": "kpi_segmento",
+      "queryLines": ["SELECT * FROM databricks_techventas_carlosfr.gold.kpi_segmento"]
+    },
+    {
+      "name": "ranking",
+      "displayName": "ranking_productos",
+      "queryLines": ["SELECT * FROM databricks_techventas_carlosfr.gold.ranking_productos"]
+    },
+    {
+      "name": "canal",
+      "displayName": "ventas_canal",
+      "queryLines": ["SELECT * FROM databricks_techventas_carlosfr.gold.ventas_canal"]
+    }
+  ],
+  "pages": [
+    {
+      "name": "techventas",
+      "displayName": "TechVentas",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo",
+            "textbox_spec": "# Dashboard TechVentas 2024"
+          },
+          "position": {"x": 0, "y": 0, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "card_facturacion",
+            "queries": [{"name": "main_query", "query": {"datasetName": "mensual", "fields": [{"name": "sum(facturacion_neta)", "expression": "SUM(`facturacion_neta`)"}], "disaggregated": false}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "sum(facturacion_neta)", "displayName": "Facturación total"}}, "frame": {"showTitle": true, "title": "Facturación total"}}
+          },
+          "position": {"x": 0, "y": 1, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "card_transacciones",
+            "queries": [{"name": "main_query", "query": {"datasetName": "segmento", "fields": [{"name": "sum(transacciones)", "expression": "SUM(`transacciones`)"}], "disaggregated": false}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "sum(transacciones)", "displayName": "Num. transacciones"}}, "frame": {"showTitle": true, "title": "Num. transacciones"}}
+          },
+          "position": {"x": 2, "y": 1, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "card_ticket",
+            "queries": [{"name": "main_query", "query": {"datasetName": "mensual", "fields": [{"name": "avg(ticket_medio)", "expression": "AVG(`ticket_medio`)"}], "disaggregated": false}}],
+            "spec": {"version": 2, "widgetType": "counter", "encodings": {"value": {"fieldName": "avg(ticket_medio)", "displayName": "Ticket medio"}}, "frame": {"showTitle": true, "title": "Ticket medio"}}
+          },
+          "position": {"x": 4, "y": 1, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "filtro_trimestre",
+            "queries": [{"name": "q_trimestre", "query": {"datasetName": "mensual", "fields": [{"name": "trimestre", "expression": "`trimestre`"}], "disaggregated": false}}],
+            "spec": {"version": 2, "widgetType": "filter-multi-select", "encodings": {"fields": [{"fieldName": "trimestre", "displayName": "Trimestre", "queryName": "q_trimestre"}]}, "frame": {"showTitle": true, "title": "Trimestre"}}
+          },
+          "position": {"x": 0, "y": 4, "width": 3, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "filtro_categoria",
+            "queries": [
+              {"name": "q_cat_mensual", "query": {"datasetName": "mensual", "fields": [{"name": "categoria", "expression": "`categoria`"}], "disaggregated": false}},
+              {"name": "q_cat_ranking", "query": {"datasetName": "ranking", "fields": [{"name": "categoria", "expression": "`categoria`"}], "disaggregated": false}}
+            ],
+            "spec": {"version": 2, "widgetType": "filter-multi-select", "encodings": {"fields": [
+              {"fieldName": "categoria", "displayName": "Categoría", "queryName": "q_cat_mensual"},
+              {"fieldName": "categoria", "displayName": "Categoría", "queryName": "q_cat_ranking"}
+            ]}, "frame": {"showTitle": true, "title": "Categoría"}}
+          },
+          "position": {"x": 3, "y": 4, "width": 3, "height": 2}
+        },
+        {
+          "widget": {
+            "name": "linea_mes",
+            "queries": [{"name": "main_query", "query": {"datasetName": "mensual", "fields": [
+              {"name": "mes", "expression": "`mes`"},
+              {"name": "categoria", "expression": "`categoria`"},
+              {"name": "sum(facturacion_neta)", "expression": "SUM(`facturacion_neta`)"}
+            ], "disaggregated": false}}],
+            "spec": {"version": 3, "widgetType": "line", "encodings": {
+              "x": {"fieldName": "mes", "scale": {"type": "quantitative"}, "displayName": "Mes"},
+              "y": {"fieldName": "sum(facturacion_neta)", "scale": {"type": "quantitative"}, "displayName": "Facturación neta"},
+              "color": {"fieldName": "categoria", "scale": {"type": "categorical"}, "displayName": "Categoría"}
+            }, "frame": {"showTitle": true, "title": "Ventas por mes"}}
+          },
+          "position": {"x": 0, "y": 6, "width": 3, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "barras_segmento",
+            "queries": [{"name": "main_query", "query": {"datasetName": "segmento", "fields": [
+              {"name": "segmento", "expression": "`segmento`"},
+              {"name": "ciudad", "expression": "`ciudad`"},
+              {"name": "sum(revenue_total)", "expression": "SUM(`revenue_total`)"}
+            ], "disaggregated": false}}],
+            "spec": {"version": 3, "widgetType": "bar", "encodings": {
+              "x": {"fieldName": "sum(revenue_total)", "scale": {"type": "quantitative"}, "displayName": "Revenue"},
+              "y": {"fieldName": "segmento", "scale": {"type": "categorical"}, "displayName": "Segmento"},
+              "color": {"fieldName": "ciudad", "scale": {"type": "categorical"}, "displayName": "Ciudad"}
+            }, "frame": {"showTitle": true, "title": "Revenue por segmento"}}
+          },
+          "position": {"x": 3, "y": 6, "width": 3, "height": 6}
+        },
+        {
+          "widget": {
+            "name": "top_productos",
+            "queries": [{"name": "main_query", "query": {"datasetName": "ranking", "fields": [
+              {"name": "producto", "expression": "`producto`"},
+              {"name": "categoria", "expression": "`categoria`"},
+              {"name": "sum(revenue)", "expression": "SUM(`revenue`)"}
+            ], "disaggregated": false}}],
+            "spec": {"version": 3, "widgetType": "bar", "encodings": {
+              "x": {"fieldName": "sum(revenue)", "scale": {"type": "quantitative"}, "displayName": "Revenue"},
+              "y": {"fieldName": "producto", "scale": {"type": "categorical", "sort": {"by": "x-reversed"}}, "displayName": "Producto"},
+              "color": {"fieldName": "categoria", "scale": {"type": "categorical"}, "displayName": "Categoría"}
+            }, "frame": {"showTitle": true, "title": "Top productos"}}
+          },
+          "position": {"x": 0, "y": 12, "width": 3, "height": 8}
+        },
+        {
+          "widget": {
+            "name": "area_canal",
+            "queries": [{"name": "main_query", "query": {"datasetName": "canal", "fields": [
+              {"name": "mes", "expression": "`mes`"},
+              {"name": "canal", "expression": "`canal`"},
+              {"name": "sum(facturacion)", "expression": "SUM(`facturacion`)"}
+            ], "disaggregated": false}}],
+            "spec": {"version": 3, "widgetType": "area", "encodings": {
+              "x": {"fieldName": "mes", "scale": {"type": "quantitative"}, "displayName": "Mes"},
+              "y": {"fieldName": "sum(facturacion)", "scale": {"type": "quantitative"}, "displayName": "Facturación"},
+              "color": {"fieldName": "canal", "scale": {"type": "categorical"}, "displayName": "Canal"}
+            }, "frame": {"showTitle": true, "title": "Cuota por canal"}}
+          },
+          "position": {"x": 3, "y": 12, "width": 3, "height": 8}
+        }
+      ]
+    }
+  ]
+}
