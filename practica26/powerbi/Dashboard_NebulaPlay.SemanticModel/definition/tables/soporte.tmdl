@@ -1,0 +1,56 @@
+table soporte
+	lineageTag: e2fd40ee-5346-4857-a021-fefdc0b316d3
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e994a372-de3e-42f3-993e-a79cf92a5cbf
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column categoria
+		dataType: string
+		lineageTag: 3ca381e3-bd23-45c6-a2ea-75097357e6e4
+		summarizeBy: none
+		sourceColumn: categoria
+
+	column tickets
+		dataType: int64
+		formatString: 0
+		lineageTag: 84760da0-36d3-4f98-9617-602bf0b3e6d4
+		summarizeBy: sum
+		sourceColumn: tickets
+
+	column satisfaccion_media
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 267f76d8-1387-4467-a08d-fdfaf435e2e0
+		summarizeBy: sum
+		sourceColumn: satisfaccion_media
+
+	column horas_resolucion_media
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ec5fcd5d-3730-4505-8a93-14292108de93
+		summarizeBy: sum
+		sourceColumn: horas_resolucion_media
+
+	column pct_valorados
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ac696346-5346-45ad-a77c-30fdbe994770
+		summarizeBy: sum
+		sourceColumn: pct_valorados
+
+	partition soporte = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "soporte.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"mes", type date}, {"categoria", type text}, {"tickets", Int64.Type}, {"satisfaccion_media", type number}, {"horas_resolucion_media", type number}, {"pct_valorados", type number}}, "en-US")
+				in
+				    Tipos
+

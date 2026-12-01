@@ -1,0 +1,129 @@
+table riesgo_churn
+	lineageTag: 3d8611ac-8302-48e0-882c-a74959ad1622
+
+	measure 'Clientes en riesgo alto' = CALCULATE ( COUNTROWS ( riesgo_churn ), riesgo_churn[segmento_riesgo] = "Alto" )
+		formatString: #,0
+		lineageTag: e0a4f690-63ba-4c91-b670-fce18da6536e
+
+	measure 'MRR en riesgo alto' = CALCULATE ( SUM ( riesgo_churn[importe_medio_eur_90d] ), riesgo_churn[segmento_riesgo] = "Alto" )
+		formatString: #,0.00 €
+		lineageTag: 7e7c996e-f3a6-4958-8c9e-8258562d4220
+
+	column cliente_id
+		dataType: string
+		lineageTag: ea81d768-b1a4-4eae-bdb5-e98d7f7bab44
+		summarizeBy: none
+		sourceColumn: cliente_id
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 63956a7e-58fe-44bd-8ad9-fcc19e27d562
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column pais
+		dataType: string
+		lineageTag: 68614b68-2412-49c3-8367-04c305f12fd7
+		summarizeBy: none
+		sourceColumn: pais
+
+	column plan_actual
+		dataType: string
+		lineageTag: 738bf676-f4a9-4189-ad65-2e66c3086945
+		summarizeBy: none
+		sourceColumn: plan_actual
+
+	column canal_adquisicion
+		dataType: string
+		lineageTag: 16846837-3a8a-4ecb-b08c-7bcfce5e84c2
+		summarizeBy: none
+		sourceColumn: canal_adquisicion
+
+	column dispositivo_principal
+		dataType: string
+		lineageTag: 1eb9abd0-93ac-40de-8a58-5b189b0efb83
+		summarizeBy: none
+		sourceColumn: dispositivo_principal
+
+	column antiguedad_dias
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e4649ecc-f0fa-4e0f-ac64-e7c5170f4083
+		summarizeBy: sum
+		sourceColumn: antiguedad_dias
+
+	column horas_30d
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ed47f765-3716-4139-8151-e9a3201d8798
+		summarizeBy: sum
+		sourceColumn: horas_30d
+
+	column tendencia_consumo
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 40c80072-8f34-4d91-a2ac-772272e79eeb
+		summarizeBy: sum
+		sourceColumn: tendencia_consumo
+
+	column dias_desde_ultima_sesion
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 0faceaa2-e196-4c19-8287-adb5a9a9c308
+		summarizeBy: sum
+		sourceColumn: dias_desde_ultima_sesion
+
+	column pagos_fallidos_90d
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 435a44cd-e362-471e-b2a7-c2c8ef5beb3b
+		summarizeBy: sum
+		sourceColumn: pagos_fallidos_90d
+
+	column tickets_90d
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 39cb4301-e1a7-4905-8c0b-ec613b4711dd
+		summarizeBy: sum
+		sourceColumn: tickets_90d
+
+	column importe_medio_eur_90d
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 31dce36b-971f-4440-9d43-78b12a5288b6
+		summarizeBy: sum
+		sourceColumn: importe_medio_eur_90d
+
+	column prob_baja
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3427b204-79ee-4cf8-9372-8e374242bf57
+		summarizeBy: sum
+		sourceColumn: prob_baja
+
+	column percentil_riesgo
+		dataType: double
+		formatString: #,0.00
+		lineageTag: e364a592-6cbd-4b24-af40-4b57bd26dd79
+		summarizeBy: none
+		sourceColumn: percentil_riesgo
+
+	column segmento_riesgo
+		dataType: string
+		lineageTag: 06ca8f9e-99ca-482b-93fa-bc21d21ff529
+		summarizeBy: none
+		sourceColumn: segmento_riesgo
+
+	partition riesgo_churn = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "riesgo_churn.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"cliente_id", type text}, {"fecha_corte", type date}, {"pais", type text}, {"plan_actual", type text}, {"canal_adquisicion", type text}, {"dispositivo_principal", type text}, {"antiguedad_dias", type number}, {"horas_30d", type number}, {"tendencia_consumo", type number}, {"dias_desde_ultima_sesion", type number}, {"pagos_fallidos_90d", type number}, {"tickets_90d", type number}, {"importe_medio_eur_90d", type number}, {"prob_baja", type number}, {"percentil_riesgo", type number}, {"segmento_riesgo", type text}}, "en-US")
+				in
+				    Tipos
+

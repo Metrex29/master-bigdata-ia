@@ -1,0 +1,210 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "tabla_llamadas",
+  "position": {
+    "x": 0,
+    "y": 430,
+    "z": 5000,
+    "height": 290,
+    "width": 1280,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "cliente_id"
+                }
+              },
+              "queryRef": "riesgo_churn.cliente_id",
+              "nativeQueryRef": "cliente_id",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "pais"
+                }
+              },
+              "queryRef": "riesgo_churn.pais",
+              "nativeQueryRef": "pais",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "plan_actual"
+                }
+              },
+              "queryRef": "riesgo_churn.plan_actual",
+              "nativeQueryRef": "plan_actual",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "dias_desde_ultima_sesion"
+                }
+              },
+              "queryRef": "riesgo_churn.dias_desde_ultima_sesion",
+              "nativeQueryRef": "dias_desde_ultima_sesion",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "pagos_fallidos_90d"
+                }
+              },
+              "queryRef": "riesgo_churn.pagos_fallidos_90d",
+              "nativeQueryRef": "pagos_fallidos_90d",
+              "active": true
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "prob_baja"
+                }
+              },
+              "queryRef": "riesgo_churn.prob_baja",
+              "nativeQueryRef": "prob_baja",
+              "active": true
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "riesgo_churn"
+                  }
+                },
+                "Property": "prob_baja"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Lista de llamadas del equipo de retención'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "f_riesgo_churn_segmento_riesgo",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "riesgo_churn"
+              }
+            },
+            "Property": "segmento_riesgo"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "a",
+              "Entity": "riesgo_churn",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "a"
+                          }
+                        },
+                        "Property": "segmento_riesgo"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Alto'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

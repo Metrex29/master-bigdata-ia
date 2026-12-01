@@ -1,0 +1,80 @@
+table engagement
+	lineageTag: 55befb82-f0bd-4cf2-81db-4bf3f6b1d717
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 8951fecb-c76c-4eb3-8ef5-3ecb51daca41
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column tipo
+		dataType: string
+		lineageTag: 9bc2ffd7-1b3e-4835-b881-7da2f0d0742e
+		summarizeBy: none
+		sourceColumn: tipo
+
+	column genero
+		dataType: string
+		lineageTag: fc31deb6-6190-4702-8fa6-a2abee666622
+		summarizeBy: none
+		sourceColumn: genero
+
+	column origen
+		dataType: string
+		lineageTag: d46abdc7-2dde-42b7-9e1e-8acef8a52db3
+		summarizeBy: none
+		sourceColumn: origen
+
+	column dispositivo
+		dataType: string
+		lineageTag: c8f0ca57-54eb-46e2-87f2-cd68c52281f7
+		summarizeBy: none
+		sourceColumn: dispositivo
+
+	column calidad
+		dataType: string
+		lineageTag: 1d1fdf1b-f738-432c-a37d-a4685901a09d
+		summarizeBy: none
+		sourceColumn: calidad
+
+	column sesiones
+		dataType: int64
+		formatString: 0
+		lineageTag: a764134c-e00f-4af5-900a-9d1c4c668be3
+		summarizeBy: sum
+		sourceColumn: sesiones
+
+	column horas
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 9f1fe575-6d6b-43e8-968a-5446a7dd4a93
+		summarizeBy: sum
+		sourceColumn: horas
+
+	column espectadores
+		dataType: int64
+		formatString: 0
+		lineageTag: 0088326f-89f0-474d-b932-f4f38dd888f5
+		summarizeBy: sum
+		sourceColumn: espectadores
+
+	column pct_completado
+		dataType: double
+		formatString: #,0.00
+		lineageTag: a5428ebd-1577-4237-b5dd-116967e17932
+		summarizeBy: sum
+		sourceColumn: pct_completado
+
+	partition engagement = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "engagement.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"mes", type date}, {"tipo", type text}, {"genero", type text}, {"origen", type text}, {"dispositivo", type text}, {"calidad", type text}, {"sesiones", Int64.Type}, {"horas", type number}, {"espectadores", Int64.Type}, {"pct_completado", type number}}, "en-US")
+				in
+				    Tipos
+

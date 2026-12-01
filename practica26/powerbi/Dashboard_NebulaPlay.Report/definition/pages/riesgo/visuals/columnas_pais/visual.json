@@ -1,0 +1,103 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "columnas_pais",
+  "position": {
+    "x": 0,
+    "y": 120,
+    "z": 2000,
+    "width": 610,
+    "height": 300,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "columnChart",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "pais"
+                }
+              },
+              "queryRef": "riesgo_churn.pais",
+              "nativeQueryRef": "pais",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "riesgo_churn"
+                        }
+                      },
+                      "Property": "cliente_id"
+                    }
+                  },
+                  "Function": 5
+                }
+              },
+              "queryRef": "CountNonNull(riesgo_churn.cliente_id)",
+              "nativeQueryRef": "CountNonNull of cliente_id"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "segmento_riesgo"
+                }
+              },
+              "queryRef": "riesgo_churn.segmento_riesgo",
+              "nativeQueryRef": "segmento_riesgo",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Clientes por país y segmento de riesgo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

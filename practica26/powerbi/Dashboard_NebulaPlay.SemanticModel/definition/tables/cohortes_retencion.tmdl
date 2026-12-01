@@ -1,0 +1,59 @@
+table cohortes_retencion
+	lineageTag: 7137bf40-dacd-4727-a54e-e8948bb7231b
+
+	column cohorte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b989c004-3c92-4579-beff-0fc13ed11ab4
+		summarizeBy: none
+		sourceColumn: cohorte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0b451a74-aa5d-43d5-8fb0-2d233adeeb74
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column clientes_activos
+		dataType: int64
+		formatString: 0
+		lineageTag: 3360dc4a-e9d6-4286-9e0d-79c247867a12
+		summarizeBy: sum
+		sourceColumn: clientes_activos
+
+	column clientes_cohorte
+		dataType: int64
+		formatString: 0
+		lineageTag: 4bd94709-6af9-4ade-a3de-c3041fef99b3
+		summarizeBy: sum
+		sourceColumn: clientes_cohorte
+
+	column meses_desde_alta
+		dataType: int64
+		formatString: 0
+		lineageTag: fd0a3220-7323-47cb-988f-ea3823093b12
+		summarizeBy: none
+		sourceColumn: meses_desde_alta
+
+	column pct_retencion
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 5bd2ec57-ca4c-4cc1-9a31-e6e12d314a3b
+		summarizeBy: sum
+		sourceColumn: pct_retencion
+
+	partition cohortes_retencion = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "cohortes_retencion.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"cohorte", type date}, {"mes", type date}, {"clientes_activos", Int64.Type}, {"clientes_cohorte", Int64.Type}, {"meses_desde_alta", Int64.Type}, {"pct_retencion", type number}}, "en-US")
+				in
+				    Tipos
+

@@ -1,0 +1,53 @@
+table bajas_detalle
+	lineageTag: d8b36c62-7059-416f-be6f-80f436bcbf25
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0ec03d25-4a05-4f74-a801-59cfc3ad45e4
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column pais
+		dataType: string
+		lineageTag: 76ef00e9-1782-4d85-90d7-1eed1c515528
+		summarizeBy: none
+		sourceColumn: pais
+
+	column plan_actual
+		dataType: string
+		lineageTag: 31d75d0b-befd-45a1-852c-5cdba55e5e51
+		summarizeBy: none
+		sourceColumn: plan_actual
+
+	column motivo_baja
+		dataType: string
+		lineageTag: fe3ea907-1479-4911-8c6f-0042c9eced98
+		summarizeBy: none
+		sourceColumn: motivo_baja
+
+	column canal_adquisicion
+		dataType: string
+		lineageTag: d99b7476-d6c7-4fc5-ae05-3e6c00875192
+		summarizeBy: none
+		sourceColumn: canal_adquisicion
+
+	column bajas
+		dataType: int64
+		formatString: 0
+		lineageTag: edf42281-b541-46a3-9ed3-9bbd7c56e1a1
+		summarizeBy: sum
+		sourceColumn: bajas
+
+	partition bajas_detalle = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "bajas_detalle.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"mes", type date}, {"pais", type text}, {"plan_actual", type text}, {"motivo_baja", type text}, {"canal_adquisicion", type text}, {"bajas", Int64.Type}}, "en-US")
+				in
+				    Tipos
+

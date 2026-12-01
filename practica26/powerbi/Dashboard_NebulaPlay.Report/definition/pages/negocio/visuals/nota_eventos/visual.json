@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "nota_eventos",
+  "position": {
+    "x": 870,
+    "y": 570,
+    "z": 9000,
+    "width": 410,
+    "height": 150,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Oct 2025: estreno de «El último Faro», las altas pasan de 494 a 1.262."
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Mar 2026: subida de precio del plan Estándar, el churn pasa del 4,3 % al 6,0 % (6,3 % en abril)."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+table kpi_pais_plan
+	lineageTag: 36b95f57-cc71-4cc0-968f-cf515f5fafcc
+
+	measure ARPU = DIVIDE ( SUM ( kpi_pais_plan[mrr_eur] ), SUM ( kpi_pais_plan[clientes_pagadores] ) )
+		formatString: #,0.00 €
+		lineageTag: 6db18aec-48bc-43ed-8bfa-b0af189646fc
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 898fe6b2-7667-40f4-9222-42ab1e6efea6
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column pais
+		dataType: string
+		lineageTag: 2b03cc61-e5ed-4712-9ea5-fb7860667970
+		summarizeBy: none
+		sourceColumn: pais
+
+	column plan
+		dataType: string
+		lineageTag: a26a0fa1-5ef4-4050-a21e-3434704d5660
+		summarizeBy: none
+		sourceColumn: plan
+
+	column mrr_eur
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 76f9065f-a904-46ff-b7b8-f92bc9babb68
+		summarizeBy: sum
+		sourceColumn: mrr_eur
+
+	column clientes_pagadores
+		dataType: int64
+		formatString: 0
+		lineageTag: b6667258-86e1-4f41-8767-73c39f61a451
+		summarizeBy: sum
+		sourceColumn: clientes_pagadores
+
+	column pagos_fallidos
+		dataType: int64
+		formatString: 0
+		lineageTag: 1ea6251b-1284-42f1-96e1-a07f8eaa221a
+		summarizeBy: sum
+		sourceColumn: pagos_fallidos
+
+	column arpu_eur
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 33669fb1-46c9-4000-93d8-7dbc9c3bff89
+		summarizeBy: sum
+		sourceColumn: arpu_eur
+
+	partition kpi_pais_plan = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "kpi_pais_plan.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"mes", type date}, {"pais", type text}, {"plan", type text}, {"mrr_eur", type number}, {"clientes_pagadores", Int64.Type}, {"pagos_fallidos", Int64.Type}, {"arpu_eur", type number}}, "en-US")
+				in
+				    Tipos
+

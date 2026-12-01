@@ -1,0 +1,127 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "dispersion",
+  "position": {
+    "x": 620,
+    "y": 210,
+    "z": 4000,
+    "height": 210,
+    "width": 660,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "scatterChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "cliente_id"
+                }
+              },
+              "queryRef": "riesgo_churn.cliente_id",
+              "nativeQueryRef": "cliente_id",
+              "active": true
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "segmento_riesgo"
+                }
+              },
+              "queryRef": "riesgo_churn.segmento_riesgo",
+              "nativeQueryRef": "segmento_riesgo",
+              "active": true
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "riesgo_churn"
+                        }
+                      },
+                      "Property": "horas_30d"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(riesgo_churn.horas_30d)",
+              "nativeQueryRef": "Sum of horas_30d",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "riesgo_churn"
+                        }
+                      },
+                      "Property": "prob_baja"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(riesgo_churn.prob_baja)",
+              "nativeQueryRef": "Sum of prob_baja"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Horas vistas en 30 días frente a probabilidad de baja'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

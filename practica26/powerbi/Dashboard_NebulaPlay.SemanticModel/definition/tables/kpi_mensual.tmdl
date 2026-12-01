@@ -1,0 +1,142 @@
+table kpi_mensual
+	lineageTag: 8aa5af5c-87b6-4e66-a664-d2c2921d6ec3
+
+	measure 'MRR último mes' =
+			VAR ultimo = MAX ( kpi_mensual[mes] )
+			RETURN CALCULATE ( SUM ( kpi_mensual[mrr_eur] ), kpi_mensual[mes] = ultimo )
+		formatString: #,0.00 €
+		lineageTag: 75a90fa7-9ed3-42f8-b1fc-efe41a3cd1d4
+
+	measure 'Clientes activos' =
+			VAR ultimo = MAX ( kpi_mensual[mes] )
+			RETURN CALCULATE ( SUM ( kpi_mensual[activos_fin] ), kpi_mensual[mes] = ultimo )
+		formatString: #,0
+		lineageTag: 08dfb1ca-e31a-4df7-a558-2b2b41e6b440
+
+	measure 'MRR vs año anterior %' =
+			VAR ultimo = MAX ( kpi_mensual[mes] )
+			VAR actual = CALCULATE ( SUM ( kpi_mensual[mrr_eur] ), kpi_mensual[mes] = ultimo )
+			VAR anterior = CALCULATE ( SUM ( kpi_mensual[mrr_eur] ), kpi_mensual[mes] = EDATE ( ultimo, -12 ) )
+			RETURN DIVIDE ( actual - anterior, anterior )
+		formatString: 0.0%
+		lineageTag: 937b340d-0c7f-4119-83be-bc27bf18e043
+
+	measure 'Churn medio %' = AVERAGE ( kpi_mensual[tasa_churn_pct] ) / 100
+		formatString: 0.00%
+		lineageTag: 46f311d2-4c22-4d33-9a22-5e7f58d784d5
+
+	column anio_mes
+		dataType: string
+		lineageTag: 45d95fb5-aa1a-4d6b-bc1f-c0136d6c6dd8
+		summarizeBy: none
+		sourceColumn: anio_mes
+
+	column mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c98def94-88ad-4a0d-897b-5ae7683e9359
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column activos_inicio
+		dataType: int64
+		formatString: 0
+		lineageTag: 93a50ef9-04a7-4d86-a965-4ddaf5cf98ee
+		summarizeBy: sum
+		sourceColumn: activos_inicio
+
+	column activos_fin
+		dataType: int64
+		formatString: 0
+		lineageTag: fb65e8a4-28e5-4c42-af5c-f99c15dbfd82
+		summarizeBy: sum
+		sourceColumn: activos_fin
+
+	column altas
+		dataType: int64
+		formatString: 0
+		lineageTag: 8dcf6552-a957-49c3-8b2b-89302a62e27c
+		summarizeBy: sum
+		sourceColumn: altas
+
+	column bajas
+		dataType: int64
+		formatString: 0
+		lineageTag: d6da0249-fe60-431c-8880-d04768d587fe
+		summarizeBy: sum
+		sourceColumn: bajas
+
+	column mrr_eur
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 7ac853ac-a711-498a-a197-ca45aa6dcb91
+		summarizeBy: sum
+		sourceColumn: mrr_eur
+
+	column clientes_pagadores
+		dataType: int64
+		formatString: 0
+		lineageTag: 0849626a-221a-4458-b649-2ffb304d0993
+		summarizeBy: sum
+		sourceColumn: clientes_pagadores
+
+	column pct_pagos_fallidos
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 2d22c0c1-c5c8-4f9e-aa2b-152dc533bbb5
+		summarizeBy: sum
+		sourceColumn: pct_pagos_fallidos
+
+	column horas_vistas
+		dataType: double
+		formatString: #,0.00
+		lineageTag: f93cbfca-acd7-4a89-a368-39816a13a6a1
+		summarizeBy: sum
+		sourceColumn: horas_vistas
+
+	column sesiones
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b41cbbe-215c-466e-9d16-b44545910b68
+		summarizeBy: sum
+		sourceColumn: sesiones
+
+	column tasa_churn_pct
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 8e5c43f4-551b-4c35-aeb4-6aa54ce6bce8
+		summarizeBy: sum
+		sourceColumn: tasa_churn_pct
+
+	column arpu_eur
+		dataType: double
+		formatString: #,0.00
+		lineageTag: bd9d4780-a03b-41b5-94ec-c9b66f5a471f
+		summarizeBy: sum
+		sourceColumn: arpu_eur
+
+	column horas_por_cliente
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 3ed3d48b-0ae8-420d-bbd0-b896d29e700f
+		summarizeBy: sum
+		sourceColumn: horas_por_cliente
+
+	column evento
+		dataType: string
+		lineageTag: bccb1b18-ecbe-42b4-ae84-6e93122ea209
+		summarizeBy: none
+		sourceColumn: evento
+
+	partition kpi_mensual = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaCSV & "kpi_mensual.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"anio_mes", type text}, {"mes", type date}, {"activos_inicio", Int64.Type}, {"activos_fin", Int64.Type}, {"altas", Int64.Type}, {"bajas", Int64.Type}, {"mrr_eur", type number}, {"clientes_pagadores", Int64.Type}, {"pct_pagos_fallidos", type number}, {"horas_vistas", type number}, {"sesiones", Int64.Type}, {"tasa_churn_pct", type number}, {"arpu_eur", type number}, {"horas_por_cliente", type number}, {"evento", type text}}, "en-US")
+				in
+				    Tipos
+

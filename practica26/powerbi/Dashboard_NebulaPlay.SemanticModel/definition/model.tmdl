@@ -1,0 +1,27 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-ES
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup Parametros
+
+	annotation PBI_QueryGroupOrder = 0
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["kpi_mensual","kpi_pais_plan","engagement","ranking_contenidos","bajas_detalle","cohortes_retencion","soporte","riesgo_churn","RutaCSV"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table kpi_mensual
+ref table kpi_pais_plan
+ref table engagement
+ref table ranking_contenidos
+ref table bajas_detalle
+ref table cohortes_retencion
+ref table soporte
+ref table riesgo_churn
+

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "barras_plan",
+  "position": {
+    "x": 620,
+    "y": 0,
+    "z": 3000,
+    "width": 660,
+    "height": 200,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "riesgo_churn"
+                    }
+                  },
+                  "Property": "plan_actual"
+                }
+              },
+              "queryRef": "riesgo_churn.plan_actual",
+              "nativeQueryRef": "plan_actual",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "riesgo_churn"
+                        }
+                      },
+                      "Property": "prob_baja"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(riesgo_churn.prob_baja)",
+              "nativeQueryRef": "Avg of prob_baja"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Probabilidad media de baja por plan'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+expression RutaCSV = "C:\cursos\spark-cluster\datos\nebulaplay\powerbi\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 4838e318-9988-4e12-8dfc-84dc6ef458f2
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
