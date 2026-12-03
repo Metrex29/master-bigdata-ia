@@ -1,17 +1,23 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 04 · Validación de la carga
-# MAGIC Comprueba que el resultado es coherente. Si falla algo, la tarea lanza una excepción y el job queda en error.
-# MAGIC Los resultados se guardan en `silver.validaciones` para tener historial.
+# MAGIC Se ejecuta dos veces en el job:
+# MAGIC - `fase = silver`, **antes de gold**: cuadre con bronze, umbral de rechazos y claves únicas.
+# MAGIC   Si falla, el job se detiene y gold no se recalcula: los datos de consumo se quedan como estaban.
+# MAGIC - `fase = gold`, al final: gold cuadra con silver.
+# MAGIC
+# MAGIC Si falla algo, la tarea lanza una excepción y el job queda en error. Los resultados se guardan en `silver.validaciones`.
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalogo", "proyecto_dp750_carlos")
+dbutils.widgets.text("catalogo", "proyecto_dp750_steam")
 dbutils.widgets.text("carga", "carga_1")
-dbutils.widgets.text("umbral_rechazo", "0.01")
+dbutils.widgets.text("umbral_rechazo", "0.05")
+dbutils.widgets.dropdown("fase", "silver", ["silver", "gold"])
 catalogo = dbutils.widgets.get("catalogo")
 carga = dbutils.widgets.get("carga")
 umbral = float(dbutils.widgets.get("umbral_rechazo"))
+fase = dbutils.widgets.get("fase")
 
 from pyspark.sql import functions as F
 spark.sql(f"USE CATALOG {catalogo}")
@@ -24,41 +30,49 @@ def valor(sql):
 checks = []
 
 def check(nombre, ok, detalle):
-    checks.append((carga, nombre, bool(ok), str(detalle)))
+    checks.append((carga, fase, nombre, bool(ok), str(detalle)))
 
-# 1. Cuadre bronze = válidos + rechazados (por fuente, en esta carga)
-for fuente in ["clientes", "pedidos", "envios"]:
-    m = spark.sql(f"SELECT * FROM silver.metricas_calidad WHERE fuente='{fuente}' AND carga='{carga}' ORDER BY fecha DESC LIMIT 1").first()
-    bronze = valor(f"SELECT count(*) FROM bronze.{fuente}_raw WHERE _carga = '{carga}'")
-    if m is None:
-        check(f"{fuente}: métricas registradas", bronze == 0, f"bronze={bronze}, sin métricas")
-        continue
-    check(f"{fuente}: bronze cuadra con lo leído", m.leidos == bronze, f"bronze={bronze} leidos={m.leidos}")
-    ratio = m.rechazados / m.leidos if m.leidos else 0
-    check(f"{fuente}: rechazos <= {umbral:.0%}", ratio <= umbral, f"{m.rechazados}/{m.leidos} = {ratio:.4%}")
+if fase == "silver":
+    # 1. Cuadre bronze = leídos y umbral de rechazos (por fuente, en esta carga)
+    for fuente in ["juegos", "resenas"]:
+        m = spark.sql(f"SELECT * FROM silver.metricas_calidad WHERE fuente='{fuente}' AND carga='{carga}'").first()
+        bronze = valor(f"SELECT count(*) FROM bronze.{fuente}_raw WHERE _carga = '{carga}'")
+        if m is None:
+            check(f"{fuente}: métricas registradas", bronze == 0, f"bronze={bronze}, sin métricas")
+            continue
+        check(f"{fuente}: bronze cuadra con lo leído", m.leidos == bronze, f"bronze={bronze} leidos={m.leidos}")
+        ratio = m.rechazados / m.leidos if m.leidos else 0
+        check(f"{fuente}: rechazos <= {umbral:.0%}", ratio <= umbral, f"{m.rechazados}/{m.leidos} = {ratio:.2%}")
 
-# 2. Claves únicas en silver
-for tabla, clave in [("pedidos", "pedido_id"), ("envios", "pedido_id")]:
-    dup = valor(f"SELECT count(*) FROM (SELECT {clave} FROM silver.{tabla} GROUP BY {clave} HAVING count(*) > 1)")
-    check(f"silver.{tabla}: sin duplicados", dup == 0, f"claves repetidas={dup}")
+    # 2. Claves únicas en silver
+    dup = valor("SELECT count(*) FROM (SELECT resena_id FROM silver.resenas GROUP BY resena_id HAVING count(*) > 1)")
+    check("silver.resenas: sin duplicados", dup == 0, f"claves repetidas={dup}")
 
-# 3. SCD2: una sola versión actual por cliente
-dup = valor("SELECT count(*) FROM (SELECT cliente_id FROM silver.clientes WHERE es_actual GROUP BY cliente_id HAVING count(*) > 1)")
-check("silver.clientes: una versión actual por cliente", dup == 0, f"clientes con varias actuales={dup}")
+    # 3. SCD2: una sola versión actual por juego y sin huecos en las fechas
+    dup = valor("SELECT count(*) FROM (SELECT appid FROM silver.juegos WHERE es_actual GROUP BY appid HAVING count(*) > 1)")
+    check("silver.juegos: una versión actual por juego", dup == 0, f"juegos con varias actuales={dup}")
+    mal = valor("SELECT count(*) FROM silver.juegos WHERE NOT es_actual AND valido_hasta IS NULL")
+    check("silver.juegos: versiones cerradas con valido_hasta", mal == 0, f"versiones mal cerradas={mal}")
 
-# 4. Gold cuadra con silver
-s, g = valor("SELECT count(*) FROM silver.pedidos"), valor("SELECT count(*) FROM gold.fact_pedidos")
-check("gold.fact_pedidos = silver.pedidos (filas)", s == g, f"silver={s} gold={g}")
-s, g = valor("SELECT round(sum(importe),2) FROM silver.pedidos"), valor("SELECT round(sum(importe_total),2) FROM gold.mart_ventas_mensuales")
-check("importe total gold = silver", abs(s - g) < 1, f"silver={s} gold={g}")
+else:
+    # 4. Gold cuadra con silver
+    s, g = valor("SELECT count(*) FROM silver.resenas"), valor("SELECT count(*) FROM gold.fact_resenas")
+    check("gold.fact_resenas = silver.resenas (filas)", s == g, f"silver={s} gold={g}")
+    s = valor("SELECT count_if(recomendado) FROM silver.resenas")
+    g = valor("SELECT sum(positivas) FROM gold.mart_resenas_mensuales")
+    check("reseñas positivas gold = silver", s == g, f"silver={s} gold={g}")
+    s = valor("SELECT count(*) FROM silver.juegos WHERE es_actual")
+    g = valor("SELECT count(*) FROM gold.dim_juego WHERE es_actual")
+    check("gold.dim_juego actuales = silver.juegos actuales", s == g, f"silver={s} gold={g}")
 
 # COMMAND ----------
 
-res = spark.createDataFrame(checks, "carga string, comprobacion string, ok boolean, detalle string").withColumn("fecha", F.current_timestamp())
+res = (spark.createDataFrame(checks, "carga string, fase string, comprobacion string, ok boolean, detalle string")
+       .withColumn("fecha", F.current_timestamp()))
 res.write.mode("append").saveAsTable("silver.validaciones")
 display(res)
 
-fallos = [c for c in checks if not c[2]]
+fallos = [c for c in checks if not c[3]]
 if fallos:
-    raise Exception(f"Validación fallida en {carga}: " + "; ".join(f"{c[1]} ({c[3]})" for c in fallos))
+    raise Exception(f"Validación fallida en {carga} ({fase}): " + "; ".join(f"{c[2]} ({c[4]})" for c in fallos))
 print("Todas las comprobaciones OK")

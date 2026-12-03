@@ -7,7 +7,7 @@
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalogo", "proyecto_dp750_carlos")
+dbutils.widgets.text("catalogo", "proyecto_dp750_steam")
 dbutils.widgets.text("carga", "carga_1")
 catalogo = dbutils.widgets.get("catalogo")
 carga = dbutils.widgets.get("carga")
@@ -18,17 +18,16 @@ landing = f"/Volumes/{catalogo}/bronze/landing"
 from pyspark.sql import functions as F
 
 FUENTES = {
-    "clientes": {
+    "juegos": {
         "formato": "csv",
-        "opciones": {"header": "true"},
-        "hints": "cliente_id BIGINT, nombre STRING, direccion STRING, pais_id BIGINT, telefono STRING, saldo DOUBLE, segmento STRING",
+        "opciones": {"header": "true", "multiLine": "true", "escape": '"'},
+        "hints": (
+            "appid BIGINT, nombre STRING, fecha_lanzamiento STRING, precio DOUBLE, desarrolladora STRING, "
+            "editora STRING, generos STRING, positivas BIGINT, negativas BIGINT, propietarios STRING, "
+            "pico_jugadores BIGINT, metacritic BIGINT, windows BOOLEAN, mac BOOLEAN, linux BOOLEAN"
+        ),
     },
-    "pedidos": {"formato": "parquet", "opciones": {}, "hints": None},
-    "envios": {
-        "formato": "json",
-        "opciones": {},
-        "hints": "pedido_id BIGINT, transportista STRING, fecha_envio DATE, fecha_compromiso DATE, fecha_entrega DATE, estado_envio STRING",
-    },
+    "resenas": {"formato": "parquet", "opciones": {}, "hints": None},
 }
 
 
@@ -53,7 +52,6 @@ def ingestar(fuente, cfg):
     q = (
         df.writeStream
         .option("checkpointLocation", f"{landing}/_checkpoints/{fuente}")
-        .option("mergeSchema", "true")
         .trigger(availableNow=True)
         .toTable(f"{catalogo}.bronze.{fuente}_raw")
     )

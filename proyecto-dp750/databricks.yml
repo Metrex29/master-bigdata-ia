@@ -2,14 +2,14 @@
 #   databricks bundle validate
 #   databricks bundle deploy -t dev
 #   databricks bundle run generar_datos --params carga=carga_1
-#   databricks bundle run pipeline_pedidos --params carga=carga_1
+#   databricks bundle run pipeline_steam --params carga=carga_1
 bundle:
   name: proyecto-dp750
 
 variables:
   catalogo:
     description: Catálogo de Unity Catalog donde vive el proyecto
-    default: proyecto_dp750_carlos
+    default: proyecto_dp750_steam
 
 resources:
   jobs:
@@ -26,16 +26,16 @@ resources:
           notebook_task:
             notebook_path: ./notebooks/generar_datos.py
 
-    pipeline_pedidos:
-      name: dp750-pipeline-pedidos
-      description: Bronze -> silver -> gold con validación final
+    pipeline_steam:
+      name: dp750-pipeline-steam
+      description: "Steam: bronze -> silver -> validación -> gold -> validación"
       parameters:
         - name: catalogo
           default: ${var.catalogo}
         - name: carga
           default: carga_1
         - name: umbral_rechazo
-          default: "0.01"
+          default: "0.05"
       schedule:
         quartz_cron_expression: "0 0 6 * * ?"
         timezone_id: Europe/Madrid
@@ -57,35 +57,41 @@ resources:
           notebook_task:
             notebook_path: ./notebooks/01_ingesta_bronze.py
 
-        - task_key: silver_clientes
+        - task_key: silver_juegos
           depends_on: [{task_key: ingesta_bronze}]
           notebook_task:
-            notebook_path: ./notebooks/02a_silver_clientes.py
+            notebook_path: ./notebooks/02a_silver_juegos.py
 
-        - task_key: silver_pedidos
-          depends_on: [{task_key: ingesta_bronze}]
+        - task_key: silver_resenas
+          depends_on: [{task_key: silver_juegos}]  # necesita los juegos para la integridad referencial
           notebook_task:
-            notebook_path: ./notebooks/02b_silver_pedidos.py
+            notebook_path: ./notebooks/02b_silver_resenas.py
 
-        - task_key: silver_envios
-          depends_on: [{task_key: silver_pedidos}]
-          notebook_task:
-            notebook_path: ./notebooks/02c_silver_envios.py
-
-        - task_key: gold
-          depends_on: [{task_key: silver_clientes}, {task_key: silver_envios}]
-          notebook_task:
-            notebook_path: ./notebooks/03_gold.py
-
-        - task_key: validacion
-          depends_on: [{task_key: gold}]
+        - task_key: validacion_silver  # puerta de calidad: si falla, gold no se toca
+          depends_on: [{task_key: silver_resenas}]
           max_retries: 0  # una validación fallida no se arregla reintentando
           notebook_task:
             notebook_path: ./notebooks/04_validacion.py
+            base_parameters:
+              fase: silver
+
+        - task_key: gold
+          depends_on: [{task_key: validacion_silver}]
+          notebook_task:
+            notebook_path: ./notebooks/03_gold.py
+
+        - task_key: validacion_gold
+          depends_on: [{task_key: gold}]
+          max_retries: 0
+          notebook_task:
+            notebook_path: ./notebooks/04_validacion.py
+            base_parameters:
+              fase: gold
 
 targets:
   dev:
     default: true
     mode: development
-    workspace:
-      host: https://adb-7405605860874337.17.azuredatabricks.net
+    # El host sale del perfil del CLI (databricks auth login); se puede fijar aquí:
+    # workspace:
+    #   host: https://<tu-workspace>.cloud.databricks.com

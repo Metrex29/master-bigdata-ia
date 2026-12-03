@@ -6,27 +6,19 @@ el registro se rechaza y se anota el nombre de la regla en `_fallos`.
 from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
-SEGMENTOS_VALIDOS = ("AUTOMOBILE", "BUILDING", "FURNITURE", "HOUSEHOLD", "MACHINERY")
-
-REGLAS_CLIENTES = {
-    "cliente_id_nulo": "cliente_id IS NOT NULL",
+REGLAS_JUEGOS = {
+    "appid_nulo": "appid IS NOT NULL",
     "nombre_nulo": "nombre IS NOT NULL AND trim(nombre) <> ''",
-    "segmento_no_valido": "segmento IN ('" + "','".join(SEGMENTOS_VALIDOS) + "')",
+    "precio_no_valido": "precio >= 0 AND precio < 1000",
     "columnas_inesperadas": "_rescued_data IS NULL",
 }
 
-REGLAS_PEDIDOS = {
-    "pedido_id_nulo": "pedido_id IS NOT NULL",
-    "cliente_id_nulo": "cliente_id IS NOT NULL",
-    "importe_no_positivo": "importe > 0",
-    "fecha_pedido_nula": "fecha_pedido IS NOT NULL",
-    "estado_no_valido": "estado IN ('O', 'F', 'P')",
-}
-
-REGLAS_ENVIOS = {
-    "pedido_id_nulo": "pedido_id IS NOT NULL",
-    "transportista_nulo": "transportista IS NOT NULL",
-    "fechas_incoherentes": "fecha_entrega IS NULL OR fecha_entrega >= fecha_envio",
+REGLAS_RESENAS = {
+    "resena_id_nulo": "resena_id IS NOT NULL",
+    "appid_nulo": "appid IS NOT NULL",
+    "recomendado_nulo": "recomendado IS NOT NULL",
+    "horas_negativas": "horas_jugadas >= 0",
+    "fechas_incoherentes": "fecha_actualizacion >= fecha_creacion",
 }
 
 
@@ -65,3 +57,12 @@ def a_rechazos(df: DataFrame, fuente: str, carga: str) -> DataFrame:
 def hash_atributos(*columnas: str):
     """Hash de los atributos de negocio, para detectar cambios en SCD2."""
     return F.sha2(F.concat_ws("|", *[F.coalesce(F.col(c).cast("string"), F.lit("~")) for c in columnas]), 256)
+
+
+def guardar_carga(spark, df: DataFrame, tabla: str, fuente: str, carga: str) -> None:
+    """Añade las filas de una fuente y carga borrando antes las que ya hubiera de esa misma fuente y carga.
+
+    Así repetir una carga no duplica rechazos ni métricas (escritura idempotente).
+    """
+    spark.sql(f"DELETE FROM {tabla} WHERE fuente = '{fuente}' AND carga = '{carga}'")
+    df.write.mode("append").saveAsTable(tabla)

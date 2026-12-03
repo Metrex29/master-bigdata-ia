@@ -116,90 +116,92 @@ def fondo(slide, color):
 s = prs.slides.add_slide(BLANK)
 fondo(s, OSCURO)
 texto(s, 0.8, 1.0, 11.5, 0.5, "PROYECTO FINAL DP-750 · AZURE DATABRICKS", size=14, color=LAVA, bold=True)
-texto(s, 0.8, 1.55, 11.5, 1.6, "Pedidos, clientes y envíos: un pipeline incremental que se valida solo",
+texto(s, 0.8, 1.55, 11.5, 1.6, "Catálogo y reseñas de Steam: un pipeline incremental que se valida solo",
       size=40, color=BLANCO, bold=True, font=TITULO)
 texto(s, 0.8, 3.35, 11.0, 0.9,
-      "Cargar cada día los ficheros de una tienda online, apartar lo que viene mal, guardar el historial "
-      "y publicar datos fiables para informes, todo reproducible desde Git.", size=18, color=RGBColor(0xC9, 0xD1, 0xDB))
-for i, (num, lab) in enumerate([("7,5 M", "pedidos procesados"), ("3", "cargas: buena, incremental y rota"),
+      "Cargar cada día juegos y reseñas reales de Steam, apartar lo que viene mal, guardar el historial de precios "
+      "y publicar datos fiables para analizar qué géneros y juegos gustan más.", size=18, color=RGBColor(0xC9, 0xD1, 0xDB))
+for i, (num, lab) in enumerate([("5,3 M", "reseñas reales procesadas"), ("124 mil", "juegos del catálogo"),
                                 ("8", "bloques DP-750 (A–H)")]):
     x = 0.8 + i * 3.9
     texto(s, x, 4.75, 3.6, 0.9, num, size=54, color=LAVA, bold=True, font=TITULO)
     texto(s, x, 5.7, 3.6, 0.5, lab, size=16, color=BLANCO)
-texto(s, 0.8, 6.75, 11.5, 0.4, "Carlos Raúl Picón · Máster IA y Big Data · Tajamar · noviembre 2026", size=12,
+texto(s, 0.8, 6.75, 11.5, 0.4, "Carlos Raúl Picón · Máster IA y Big Data · Tajamar · diciembre 2026", size=12,
       color=RGBColor(0x9A, 0xA5, 0xB1))
 s.notes_slide.notes_text_frame.text = (
-    "Presento un pipeline de ingeniería de datos en Azure Databricks. El objetivo no es solo mover datos, "
-    "sino demostrar que el resultado es correcto: con una carga normal, con una incremental y con una rota.")
+    "Pipeline de ingeniería de datos en Azure Databricks con datos públicos de Steam. El objetivo es demostrar que "
+    "el resultado es correcto con una carga normal, una incremental y una rota.")
 
 # 2 · Problema ---------------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
-titulo(s, "El problema: ficheros sucios que cambian",
-       "Tres fuentes, tres formatos y ninguna se puede sobrescribir sin perder información")
+titulo(s, "El problema: datos reales, sucios y que cambian",
+       "Dos fuentes públicas de Hugging Face que llegan cada día al volumen landing")
 fuentes = [
-    ("CSV", "Clientes", "750.150 filas", ["Nombres e ids nulos", "Segmentos inventados", "Cambian de dirección: hay que guardar el historial"]),
-    ("PQ", "Pedidos", "6,8 M + 670 mil filas", ["Importes negativos y fechas nulas", "Duplicados dentro y entre cargas", "Cambian de estado (O → F)"]),
-    ("JSON", "Envíos", "1,1 M + 668 mil filas", ["Entrega anterior al envío", "Sin transportista", "Envíos de pedidos que no existen"]),
+    ("CSV", "Juegos", "124.146 filas", ["Nombres e ids nulos, precios negativos", "Duplicados entre cargas",
+                                         "Rebajas: hay que guardar el precio anterior (SCD2)"]),
+    ("PQ", "Reseñas", "5,3 M filas", ["Horas negativas, sin recomendación", "Reseñas editadas y repetidas",
+                                       "4,4 % de juegos retirados de la tienda"]),
 ]
 for i, (ico, nombre, vol, problemas) in enumerate(fuentes):
-    x = 0.6 + i * 4.1
-    tarjeta(s, x, 2.0, 3.8, 3.3, nombre=f"Tarjeta {nombre}")
-    circulo(s, x + 0.35, 2.35, 0.9, ico, size=14 if len(ico) > 2 else 16)
-    texto(s, x + 1.45, 2.45, 2.2, 0.45, nombre, size=22, bold=True, font=TITULO)
-    texto(s, x + 1.45, 2.92, 2.2, 0.35, vol, size=13, color=GRIS)
-    texto(s, x + 0.35, 3.65, 3.2, 1.6, [(f"– {p}", {"after": 8}) for p in problemas], size=16)
+    x = 0.6 + i * 6.15
+    tarjeta(s, x, 2.0, 5.85, 3.3, nombre=f"Tarjeta {nombre}")
+    circulo(s, x + 0.35, 2.35, 0.9, ico, size=16)
+    texto(s, x + 1.45, 2.45, 4.2, 0.45, nombre, size=22, bold=True, font=TITULO)
+    texto(s, x + 1.45, 2.92, 4.2, 0.35, vol, size=13, color=GRIS)
+    texto(s, x + 0.35, 3.65, 5.2, 1.6, [(f"– {p}", {"after": 8}) for p in problemas], size=16)
 texto(s, 0.6, 5.85, 12.1, 0.5,
-      "Y un día llega un fichero con columnas cambiadas: el pipeline no puede romperse ni dejar pasar esos datos.",
+      "Y un día el catálogo llega con columnas renombradas: el pipeline no puede romperse ni dejar pasar esos datos.",
       size=15, color=LAVA, bold=True)
 numero(s, 2)
 s.notes_slide.notes_text_frame.text = (
-    "Datos sintéticos a partir de TPC-H, con errores metidos a propósito y de forma reproducible. "
-    "La carga 3 cambia el esquema de clientes para probar qué pasa con una entrada incorrecta.")
+    "Datos reales de Steam (licencias MIT y CC BY-NC). El autor se guarda como hash y el texto de la reseña no se copia. "
+    "Un generador reparte los datos en tres cargas y mete errores a propósito.")
 
 # 3 · Arquitectura -----------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
 titulo(s, "Arquitectura de la solución")
 imagen(s, RAIZ / "docs" / "arquitectura.png", 0.6, 1.35, 12.1, 5.5,
-       "Diagrama: origen y volumen landing, bronze con Auto Loader, silver con reglas y MERGE, gold con modelo y marts, orquestado por un Lakeflow Job")
+       "Diagrama: volumen landing, bronze con Auto Loader, silver con reglas y MERGE, gold con modelo y marts, orquestado por un Lakeflow Job")
 numero(s, 3)
 s.notes_slide.notes_text_frame.text = (
-    "Todo en serverless y en Unity Catalog. El job tiene 7 tareas: tests, ingesta, tres tareas de silver, gold y validación. "
-    "Se despliega con un Asset Bundle.")
+    "Todo en serverless y Unity Catalog. El job tiene 7 tareas: tests, ingesta, silver juegos, silver reseñas, "
+    "validación, gold y validación. Se despliega con un Asset Bundle.")
 
 # 4 · Fuentes, tablas y procesamiento ------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
 titulo(s, "Fuentes, tablas y procesamiento en Databricks")
-imagen(s, CAP / "02_arbol_objetos.png", 0.6, 1.45, 2.9, 5.6, "Árbol del catálogo proyecto_dp750_carlos con bronze, gold y silver")
+imagen(s, CAP / "01_catalogo_esquemas_volumenes.jpg", 0.6, 1.45, 3.6, 5.6,
+       "Catálogo proyecto_dp750_steam con bronze, silver, gold y los volúmenes origen y landing")
 capas = [
-    (LAVA, "Bronze", "Auto Loader (availableNow) lee solo ficheros nuevos. Añade _archivo, _carga y _fecha_ingesta; lo desconocido va a _rescued_data."),
-    (GRIS, "Silver", "Reglas de calidad, deduplicación y MERGE: clientes SCD2 con hash, pedidos y envíos SCD1. Rechazos con motivo y métricas por carga."),
-    (RGBColor(0xC9, 0xA2, 0x27), "Gold", "dim_cliente, dim_fecha y fact_pedidos, más tres data marts: ventas mensuales, rendimiento de envíos y top clientes."),
+    (LAVA, "Bronze", "Auto Loader (availableNow) lee solo ficheros nuevos de CSV y Parquet. Añade _archivo, _carga y _fecha_ingesta; lo desconocido va a _rescued_data."),
+    (GRIS, "Silver", "Reglas de calidad, deduplicación e integridad referencial. Juegos SCD2 con hash, reseñas SCD1. Rechazos con motivo y métricas por carga."),
+    (RGBColor(0xC9, 0xA2, 0x27), "Gold", "dim_juego, dim_fecha y fact_resenas con el precio vigente al cargar, más tres marts: géneros, reseñas mensuales y top juegos."),
 ]
 for i, (col, nom, desc) in enumerate(capas):
     y = 1.5 + i * 1.85
-    tarjeta(s, 3.9, y, 8.8, 1.6, nombre=f"Capa {nom}")
-    circulo(s, 4.2, y + 0.4, 0.8, nom[0], color=col, size=20)
-    texto(s, 5.3, y + 0.22, 7.2, 0.4, nom, size=20, bold=True, font=TITULO)
-    texto(s, 5.3, y + 0.67, 7.2, 0.85, desc, size=14)
+    tarjeta(s, 4.5, y, 8.2, 1.6, nombre=f"Capa {nom}")
+    circulo(s, 4.8, y + 0.4, 0.8, nom[0], color=col, size=20)
+    texto(s, 5.9, y + 0.22, 6.6, 0.4, nom, size=20, bold=True, font=TITULO)
+    texto(s, 5.9, y + 0.67, 6.6, 0.85, desc, size=14)
 numero(s, 4)
 s.notes_slide.notes_text_frame.text = (
-    "Catálogo propio con sufijo porque el metastore es compartido. Tablas gestionadas. "
-    "Gold se recalcula entero: el historial ya está en silver.")
+    "Catálogo propio porque el metastore es compartido. Tablas gestionadas. "
+    "Gold se recalcula entero porque el historial ya está en silver.")
 
 # 5 · Funcionalidades DP-750 -------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
 titulo(s, "Funcionalidades DP-750 implementadas", "Los ocho bloques del enunciado, con su evidencia en el repositorio")
 bloques = [
-    ("A", "Entorno y UC", "Catálogo, esquemas, volumen, serverless"),
+    ("A", "Entorno y UC", "Catálogo, esquemas, volúmenes, serverless"),
     ("B", "Seguridad", "Grants, máscara, filtro de fila, tags, linaje"),
-    ("C", "Ingesta", "Auto Loader CSV, Parquet y JSON"),
+    ("C", "Ingesta", "Auto Loader CSV y Parquet"),
     ("D", "Delta e incremental", "MERGE SCD1/SCD2, historial, time travel"),
-    ("E", "Calidad", "Reglas, rechazos con motivo, umbral"),
-    ("F", "Orquestación", "Job de 7 tareas, programación, reintentos"),
+    ("E", "Calidad", "Reglas, rechazos con motivo, umbral 5 %"),
+    ("F", "Orquestación", "Job de 7 tareas, programación, aviso"),
     ("G", "Optimización", "Liquid clustering + OPTIMIZE medido"),
     ("H", "SDLC", "Asset Bundle, pytest dentro del job, Git"),
 ]
@@ -218,36 +220,36 @@ s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
 titulo(s, "Demostración: datos buenos y datos rotos")
 for i, (img, alt, cab, col, desc) in enumerate([
-    ("job_ok.png", "Ejecución de la carga 1: las 7 tareas en verde", "Carga 1 · 3 min 32 s · todo en verde", VERDE,
-     "6,8 M pedidos validados; 11 de 11 comprobaciones OK al final del job."),
-    ("job_fallo.png", "Ejecución de la carga 3: falla la tarea de validación", "Carga 3 · la validación para el job", LAVA,
-     "500 de 500 clientes y 1.000 de 1.000 pedidos rechazados. Las columnas nuevas quedan en _rescued_data y nada llega a gold."),
+    ("03_job_carga1_ok.jpg", "Ejecución de la carga 1: todas las tareas en verde", "Carga 1 · 3 min 30 s · todo en verde", VERDE,
+     "4,16 M reseñas y 122.777 juegos en silver; 10 de 10 comprobaciones OK."),
+    ("15_job_carga3_fallo.jpg", "Ejecución de la carga 3: falla la validación de silver", "Carga 3 · la validación para el job", LAVA,
+     "500 de 500 juegos y 1.000 de 1.000 reseñas rechazados. price y descuento quedan en _rescued_data y gold no se toca."),
 ]):
     y = 1.55 + i * 2.75
     tarjeta(s, 0.6, y, 12.1, 2.45, nombre=f"Ejecución {i + 1}")
-    imagen(s, RAIZ / "presentation" / img, 0.85, y + 0.25, 8.3, 1.95, alt)
+    imagen(s, CAP / img, 0.85, y + 0.25, 8.3, 1.95, alt)
     texto(s, 9.45, y + 0.3, 3.05, 1.9, [(cab, {"bold": True, "size": 16, "color": col}), (desc, {"size": 14})])
 numero(s, 6)
 s.notes_slide.notes_text_frame.text = (
-    "En directo: databricks bundle run pipeline_pedidos --params carga=carga_2. "
+    "En directo: databricks bundle run pipeline_steam --params carga=carga_2. "
     "Si no hay conexión, se enseñan estas ejecuciones y el historial del job.")
 
 # 7 · Resultados y validaciones ------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, BLANCO)
 titulo(s, "Resultados y validaciones")
-stats = [("668.079", "pedidos nuevos en la carga 2"), ("2.000", "pedidos actualizados, 500 repetidos ignorados"),
-         ("5.000", "versiones históricas de clientes (SCD2)")]
+stats = [("979.385", "reseñas nuevas en la carga 2"), ("1.866", "reseñas editadas, 500 repetidas ignoradas"),
+         ("5.000", "versiones históricas de precio (SCD2)")]
 for i, (n, l) in enumerate(stats):
     y = 1.5 + i * 1.3
     texto(s, 0.6, y, 2.9, 0.75, n, size=40, bold=True, color=LAVA, font=TITULO)
     texto(s, 3.55, y + 0.15, 2.7, 0.75, l, size=14, color=GRIS, anchor=MSO_ANCHOR.MIDDLE)
 tarjeta(s, 0.6, 5.5, 5.65, 1.4, nombre="Seguridad")
 texto(s, 0.85, 5.62, 5.2, 1.2, [("Seguridad comprobada", {"bold": True, "size": 16}),
-                                ("Fuera de los grupos: teléfono ***-***-2988 y solo EUROPE (50 filas). Dentro: teléfono completo y 5 regiones (250 filas).", {"size": 14})])
+                                ("Fuera de los grupos: autor ****6d1a y 2 géneros (20 filas). Dentro: hash completo y 20 géneros (168 filas).", {"size": 14})])
 datos = CategoryChartData()
 datos.categories = ["Antes (400 ficheros)", "Después (CLUSTER BY + OPTIMIZE)"]
-datos.add_series("MB leídos", (812, 10.8))
+datos.add_series("MB leídos", (107.9, 28.3))
 gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(6.75), Inches(1.45), Inches(5.95), Inches(4.0), datos)
 ch = gf.chart
 ch.has_title = True
@@ -266,26 +268,26 @@ pl.series[0].format.fill.solid()
 pl.series[0].format.fill.fore_color.rgb = LAVA
 ch.value_axis.visible = False
 ch.value_axis.has_major_gridlines = False
-ch.value_axis.maximum_scale = 1000
+ch.value_axis.maximum_scale = 135
 ch.category_axis.tick_labels.font.size = Pt(12)
 ch.category_axis.reverse_order = True
-texto(s, 6.75, 5.6, 5.95, 1.3, [("Ficheros leídos: 400 → 1 (94 % podados). Tiempo: 1,62 s → 0,74 s.", {"size": 14}),
+texto(s, 6.75, 5.6, 5.95, 1.3, [("Ficheros: 400 → 2. Tiempo: 5,10 s → 0,87 s.", {"size": 14}),
                                 ("Mismo resultado; no se ejecuta VACUUM para conservar el historial.", {"size": 14, "color": GRIS})])
 numero(s, 7)
 s.notes_slide.notes_text_frame.text = (
     "La segunda carga solo inserta y actualiza lo que cambia; la validación cuadra bronze, silver y gold. "
-    "La optimización baja un 98 % los bytes leídos; el tiempo mejora menos porque la consulta ya era corta.")
+    "Terraria baja de 4,99 a 2,50 y sus reseñas antiguas conservan el precio de entonces.")
 
 # 8 · Conclusiones y mejoras --------------------------------------------------------------
 s = prs.slides.add_slide(BLANK)
 fondo(s, OSCURO)
 texto(s, 0.6, 0.45, 12.1, 0.75, "Conclusiones y mejoras", size=36, bold=True, color=BLANCO, font=TITULO, nombre="Título")
-izq = ["Medirlo todo vale más que mover datos: métricas por carga, motivo de cada rechazo y una validación final.",
-       "Auto Loader en modo rescue y las reglas evitan que un cambio de esquema rompa o ensucie el pipeline.",
-       "Serverless y el bundle hacen el proyecto reproducible sin clúster, dentro de la cuota de Azure for Students."]
-der = ["Pasar silver a Lakeflow Declarative Pipelines con expectations y APPLY CHANGES para el SCD2.",
-       "Probar los permisos con una segunda identidad y grupos de cuenta.",
-       "Disparar el job por llegada de ficheros en vez de a las 6:00."]
+izq = ["Con datos reales salen errores que nadie mete a propósito: juegos retirados, enteros como decimales, desbordamientos.",
+       "La validación antes de gold paró dos cargas malas: la carga 3 y una prueba con 9,4 % de rechazos.",
+       "Serverless y el bundle hacen el proyecto reproducible sin clúster, dentro de Azure for Students."]
+der = ["Pasar silver a Lakeflow Declarative Pipelines con expectations y APPLY CHANGES.",
+       "Reprocesar los rechazos por juego inexistente cuando llegue el juego.",
+       "Usar los 663 ficheros de reseñas y disparar el job por llegada de ficheros."]
 for x, cab, items in [(0.6, "Lo aprendido", izq), (6.85, "Siguientes pasos", der)]:
     texto(s, x, 1.6, 5.9, 0.5, cab, size=22, bold=True, color=LAVA, font=TITULO)
     for i, it in enumerate(items):

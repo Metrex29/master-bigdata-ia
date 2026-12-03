@@ -1,24 +1,21 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # 05 · Preparar la prueba de optimización
-# MAGIC Copia las 30 M líneas de pedido de `samples.tpch.lineitem` a `gold.lineas_pedido`
-# MAGIC como llegarían de un proceso descuidado: 400 ficheros pequeños, con las fechas mezcladas
-# MAGIC y sin clustering. Así cualquier filtro por fecha tiene que leer todos los ficheros.
-# MAGIC Las consultas de antes y después están en `sql/04_optimizacion.sql`.
+# MAGIC Copia las reseñas de `gold.fact_resenas` a `gold.resenas_opt` como llegarían de un proceso descuidado:
+# MAGIC 400 ficheros pequeños, con las fechas mezcladas y sin clustering. Así cualquier filtro por fecha
+# MAGIC tiene que leer todos los ficheros. Las consultas de antes y después están en `sql/04_optimizacion.sql`.
 
 # COMMAND ----------
 
-dbutils.widgets.text("catalogo", "proyecto_dp750_carlos")
+dbutils.widgets.text("catalogo", "proyecto_dp750_steam")
 catalogo = dbutils.widgets.get("catalogo")
 
-from pyspark.sql import functions as F
-
 (
-    spark.table("samples.tpch.lineitem")
-    .repartition(400)  # reparto aleatorio: cada fichero tiene fechas de todos los años
+    spark.table(f"{catalogo}.gold.fact_resenas")
+    .repartition(400)  # reparto aleatorio: cada fichero tiene reseñas de todos los años
     .write.mode("overwrite")
     .option("overwriteSchema", "true")
-    .saveAsTable(f"{catalogo}.gold.lineas_pedido")
+    .saveAsTable(f"{catalogo}.gold.resenas_opt")
 )
 
-display(spark.sql(f"DESCRIBE DETAIL {catalogo}.gold.lineas_pedido").select("numFiles", "sizeInBytes", "clusteringColumns"))
+display(spark.sql(f"DESCRIBE DETAIL {catalogo}.gold.resenas_opt").select("numFiles", "sizeInBytes", "clusteringColumns"))

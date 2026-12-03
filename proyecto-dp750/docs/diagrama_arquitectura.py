@@ -24,26 +24,26 @@ def flecha(x1, y1, x2, y2, texto=None):
         ax.text((x1 + x2) / 2, (y1 + y2) / 2 + 1.4, texto, ha="center", fontsize=8.5, color="#555", style="italic")
 
 
-ax.text(80, 83.5, "Proyecto DP-750 · Pedidos, clientes y envíos en Azure Databricks (serverless + Unity Catalog)",
+ax.text(80, 83.5, "Proyecto DP-750 · Catálogo y reseñas de Steam en Azure Databricks (serverless + Unity Catalog)",
         ha="center", fontsize=14, weight="bold")
 
 # Origen
-caja(2, 44, 25, 32, "Origen", ["samples.tpch", "750k clientes", "7,5M pedidos", "30M líneas", "", "generar_datos.py", "carga_1 / 2 / 3"],
+caja(2, 44, 25, 32, "Origen", ["Hugging Face", "124k juegos", "5,35M reseñas", "", "bronze.origen", "generar_datos.py", "carga_1 / 2 / 3"],
      "#eef2f7", "#7a8ba3")
-caja(2, 8, 25, 30, "Landing (volumen)", ["bronze.landing/", " clientes/*.csv", " pedidos/*.parquet", " envios/*.json", "", "_checkpoints/", "_esquemas/"],
+caja(2, 8, 25, 30, "Landing (volumen)", ["bronze.landing/", " juegos/*.csv", " resenas/*.parquet", "", "_checkpoints/", "_esquemas/"],
      "#eef2f7", "#7a8ba3")
 flecha(14.5, 44, 14.5, 38.6, "")
 
 # Capas
-caja(35, 8, 30, 68, "Bronze", ["Auto Loader", "(availableNow)", "", "clientes_raw", "pedidos_raw", "envios_raw", "",
+caja(35, 8, 30, 68, "Bronze", ["Auto Loader", "(availableNow)", "", "juegos_raw", "resenas_raw", "",
                                 "+ _archivo", "+ _carga", "+ _fecha_ingesta", "+ _rescued_data", "", "schema drift ->", "  rescue"],
      "#f6e3d3", "#b8733a")
-caja(73, 8, 36, 68, "Silver", ["reglas de calidad (src/calidad.py)", "deduplicación por clave", "", "clientes   MERGE SCD2",
-                                "pedidos    MERGE SCD1", "envios     MERGE SCD1", "           + integridad ref.", "",
+caja(73, 8, 36, 68, "Silver", ["reglas de calidad (src/calidad.py)", "deduplicación por clave", "", "juegos     MERGE SCD2",
+                                "resenas    MERGE SCD1", "           + integridad ref.", "",
                                 "rechazos (motivo)", "metricas_calidad", "validaciones"],
      "#e6e9ee", "#7d8794")
-caja(117, 30, 40, 46, "Gold", ["dim_cliente  (máscara tel.)", "dim_fecha", "fact_pedidos", "", "mart_ventas_mensuales",
-                                "mart_rendimiento_envios", "mart_top_clientes", "  (filtro de fila)", "", "lineas_pedido",
+caja(117, 30, 40, 46, "Gold", ["dim_juego  (SCD2)", "dim_fecha", "fact_resenas (máscara)", "", "mart_valoracion_generos",
+                                "mart_resenas_mensuales", "mart_top_juegos", "  (filtro de fila)", "", "resenas_opt",
                                 "  (liquid clustering)"],
      "#fbf0c9", "#c9a227")
 caja(117, 8, 40, 17, "Consumo", ["SQL warehouse / consultas", "GRANT SELECT gold", "  -> account users"], "#e3f1e6", "#4f9a5f")
@@ -55,10 +55,10 @@ flecha(137, 29.6, 137, 25.6, "")
 
 # Orquestación
 ax.add_patch(FancyBboxPatch((35, 0.2), 122, 5, boxstyle="round,pad=0.3,rounding_size=1", fc="#e8e4f7", ec="#6a5acd", lw=1.4))
-ax.text(96, 2.7, "Lakeflow Job (Asset Bundle):  tests -> ingesta_bronze -> silver_clientes | silver_pedidos -> silver_envios -> gold -> validacion",
+ax.text(96, 2.7, "Lakeflow Job (Asset Bundle):  tests -> ingesta_bronze -> silver_juegos -> silver_resenas -> validacion_silver -> gold -> validacion_gold",
         ha="center", va="center", fontsize=9, color="#3a2e8a")
 
-ax.text(80, 79.5, "Unity Catalog: catálogo proyecto_dp750_carlos  ·  esquemas bronze / silver / gold", ha="center", fontsize=10, color="#555")
+ax.text(80, 79.5, "Unity Catalog: catálogo proyecto_dp750_steam  ·  esquemas bronze / silver / gold", ha="center", fontsize=10, color="#555")
 
 salida = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arquitectura.png")
 plt.savefig(salida, bbox_inches="tight", facecolor="white")
