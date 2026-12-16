@@ -8,7 +8,7 @@ Prácticas, labs y proyectos del máster (09/2026 – 07/2027). Cada carpeta tie
 |---|---|---|
 | [proyecto-dp750](proyecto-dp750/) | Lakehouse de reseñas de Steam: carga incremental con Auto Loader, calidad de datos, SCD tipo 1 y 2 y data marts en Unity Catalog, orquestado con un Lakeflow Job y desplegado con Asset Bundle | Azure Databricks, PySpark, Delta Lake |
 | [proyecto-final-bigdata](proyecto-final-bigdata/) | Iberian Logistics: pipeline bronce, plata y oro en un clúster Spark en Docker, plata en Scala con `Dataset[T]`, dashboard en Power BI e informe ejecutivo | Spark, Scala, PySpark, Power BI |
-| [dp800-mini-project](dp800-mini-project/) | Búsqueda semántica sobre una base de conocimiento de soporte técnico | SQL, vectores |
+| [dp800-mini-project](dp800-mini-project/) | Búsqueda semántica de incidencias de soporte con embeddings de Ollama y el tipo vectorial de SQL Server 2025 | SQL Server, Python, Ollama |
 
 ## Spark, streaming y Databricks
 
